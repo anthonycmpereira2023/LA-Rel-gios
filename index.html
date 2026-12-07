@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>LA Relógios — Gestão & Vendas</title>
+  <title>LA Relógios — Gestão & Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -39,7 +39,6 @@
     ::-webkit-scrollbar-track { background: #18181b; }
     ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
 
-    /* Estilos exclusivos para impressão / PDF do Certificado de Garantia */
     @media print {
       body * { visibility: hidden !important; }
       #warranty-print-area, #warranty-print-area * { visibility: visible !important; }
@@ -60,299 +59,393 @@
 </head>
 <body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-amber-500/30 selection:text-amber-200">
 
-  <!-- TELA DE BLOQUEIO / SENHA -->
-  <div id="lock-screen" class="fixed inset-0 z-50 bg-zinc-950 flex flex-col items-center justify-center p-6">
-    <div class="w-full max-w-sm bg-zinc-900/90 border border-zinc-800 rounded-3xl p-7 shadow-2xl text-center">
-      <div id="lock-logo-container" class="w-20 h-20 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/20 mb-4 overflow-hidden">
-        <i data-lucide="watch" class="w-10 h-10 stroke-[2.2]"></i>
-      </div>
-      <h1 class="font-serif text-2xl font-bold gold-text tracking-wide">LA Relógios</h1>
-      <p class="text-xs text-zinc-400 uppercase tracking-widest mt-1 mb-6">Acesso Restrito</p>
-
-      <form onsubmit="handleUnlock(event)" class="space-y-4">
-        <div>
-          <input type="password" id="lock-password-input" inputmode="numeric" required placeholder="Digite sua senha"
-            class="w-full bg-zinc-950 border border-zinc-800 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-center text-lg tracking-widest text-white focus:outline-none">
-          <p id="lock-error" class="text-xs text-rose-400 mt-2 hidden">Senha incorreta. Tente novamente.</p>
+  <!-- ========================================================= -->
+  <!-- MODO 1: CATÁLOGO PÚBLICO PARA CLIENTES (?catalogo=1)      -->
+  <!-- ========================================================= -->
+  <div id="public-catalog-view" class="hidden w-full min-h-screen flex flex-col bg-zinc-950">
+    <!-- Cabeçalho Vitrine -->
+    <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-4">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="cat-logo-container" class="w-11 h-11 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/10 overflow-hidden shrink-0">
+            <i data-lucide="watch" class="w-6 h-6 stroke-[2.2]"></i>
+          </div>
+          <div>
+            <h1 class="font-serif text-xl font-bold gold-text tracking-wide leading-tight">LA Relógios</h1>
+            <p class="text-[11px] text-zinc-400 uppercase tracking-widest">Catálogo Exclusivo</p>
+          </div>
         </div>
-        <button type="submit" class="w-full py-3.5 rounded-2xl gold-gradient text-zinc-950 font-bold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-lg shadow-amber-500/10">
-          Entrar no Sistema
-        </button>
-      </form>
-      <p class="text-[11px] text-zinc-600 mt-5">Senha padrão inicial: <strong class="text-zinc-400">1234</strong></p>
-    </div>
-  </div>
-
-  <!-- SIDEBAR DESKTOP -->
-  <aside class="hidden md:flex w-64 bg-zinc-900/80 border-r border-zinc-800/80 flex-col justify-between shrink-0">
-    <div>
-      <div class="p-6 flex items-center gap-3 border-b border-zinc-800/80">
-        <div id="sidebar-logo-container" class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/10 overflow-hidden shrink-0">
-          <i data-lucide="watch" class="w-6 h-6 stroke-[2.2]"></i>
-        </div>
-        <div>
-          <h1 class="font-serif text-lg font-bold tracking-wide gold-text leading-tight">LA Relógios</h1>
-          <p class="text-[11px] text-zinc-400 uppercase tracking-widest">Painel Admin</p>
-        </div>
-      </div>
-
-      <nav class="p-4 space-y-1.5">
-        <button onclick="switchTab('dashboard')" id="nav-desk-dashboard" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 transition">
-          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Visão Geral
-        </button>
-        <button onclick="switchTab('inventory')" id="nav-desk-inventory" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
-          <i data-lucide="watch" class="w-4 h-4"></i> Estoque de Peças
-        </button>
-        <button onclick="switchTab('sales')" id="nav-desk-sales" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
-          <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vendas & Garantias
-        </button>
-        <button onclick="switchTab('settings')" id="nav-desk-settings" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
-          <i data-lucide="settings" class="w-4 h-4"></i> Ajustes & Nuvem
-        </button>
-      </nav>
-    </div>
-
-    <div class="p-4 border-t border-zinc-800/80 space-y-2">
-      <div id="db-status-badge-desk" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
-        <span id="db-dot-desk" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-        <span id="db-text-desk" class="text-zinc-300 truncate">Conectando...</span>
-      </div>
-      <button onclick="lockApp()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-800/80 hover:bg-zinc-800 text-xs text-zinc-400 hover:text-white transition">
-        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Bloquear Tela
-      </button>
-    </div>
-  </aside>
-
-  <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 flex flex-col min-w-0 pb-24 md:pb-6">
-    <!-- Topbar Mobile + Desktop -->
-    <header class="sticky top-0 z-20 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <div id="mobile-logo-container" class="md:hidden w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shrink-0 overflow-hidden">
-          <i data-lucide="watch" class="w-5 h-5 stroke-[2.2]"></i>
-        </div>
-        <div class="truncate">
-          <h2 id="page-title" class="text-base md:text-xl font-bold text-white truncate">Visão Geral</h2>
-          <p id="page-subtitle" class="text-[11px] md:text-xs text-zinc-400 truncate">Resumo financeiro LA Relógios</p>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <button onclick="fetchAllData(true)" title="Sincronizar Nuvem" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-400 active:scale-95 transition">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-        </button>
-        <button onclick="lockApp()" title="Bloquear Sistema" class="md:hidden p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 active:scale-95">
-          <i data-lucide="lock" class="w-4 h-4"></i>
-        </button>
-        <button onclick="openWatchModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs md:text-sm hover:opacity-95 active:scale-95 transition shadow-lg shadow-amber-500/10">
-          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-          <span>Relógio</span>
+        <button onclick="exitCatalogPreview()" id="btn-exit-preview" class="hidden px-3 py-2 rounded-xl bg-zinc-800 text-xs font-semibold text-amber-400 border border-amber-500/30">
+          Voltar ao Admin
         </button>
       </div>
     </header>
 
-    <!-- ABA 1: DASHBOARD -->
-    <section id="tab-dashboard" class="p-4 md:p-8 space-y-5 max-w-6xl w-full mx-auto">
-      <!-- Status Mobile Nuvem -->
-      <div onclick="switchTab('settings')" class="md:hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs active:bg-zinc-800">
-        <div class="flex items-center gap-2">
-          <span id="db-dot-mob" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-          <span id="db-text-mob" class="text-zinc-300 font-medium">Conectando ao Supabase...</span>
-        </div>
-        <span class="text-amber-400 font-medium">Ajustes ›</span>
-      </div>
-
-      <!-- KPIs -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
-          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
-            <span class="text-[11px] font-medium uppercase tracking-wider">Em Estoque</span>
-            <i data-lucide="package" class="w-4 h-4 text-amber-400"></i>
-          </div>
-          <div id="kpi-stock-count" class="text-2xl font-bold text-white">0</div>
-          <div id="kpi-stock-cost" class="text-[11px] text-zinc-400 mt-1 truncate">Custo: R$ 0,00</div>
-        </div>
-
-        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
-          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
-            <span class="text-[11px] font-medium uppercase tracking-wider">Potencial</span>
-            <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
-          </div>
-          <div id="kpi-stock-potential" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
-          <div class="text-[11px] text-zinc-400 mt-1 truncate">Peças disponíveis</div>
-        </div>
-
-        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
-          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
-            <span class="text-[11px] font-medium uppercase tracking-wider">Faturado</span>
-            <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
-          </div>
-          <div id="kpi-total-revenue" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
-          <div id="kpi-sales-count" class="text-[11px] text-zinc-400 mt-1 truncate">0 vendas</div>
-        </div>
-
-        <div class="bg-zinc-900/90 border border-amber-500/30 p-4 rounded-2xl bg-gradient-to-br from-zinc-900 to-amber-950/20">
-          <div class="flex items-center justify-between text-amber-300/80 mb-1.5">
-            <span class="text-[11px] font-medium uppercase tracking-wider">Lucro Líquido</span>
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
-          </div>
-          <div id="kpi-total-profit" class="text-xl md:text-2xl font-bold gold-text truncate">R$ 0</div>
-          <div id="kpi-avg-margin" class="text-[11px] text-amber-400/80 mt-1 truncate">Margem: 0%</div>
-        </div>
-      </div>
-
-      <!-- Últimas Peças & Últimas Vendas -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-semibold text-white text-sm flex items-center gap-2">
-              <i data-lucide="watch" class="w-4 h-4 text-amber-400"></i> Prontos para Venda
-            </h3>
-            <button onclick="switchTab('inventory')" class="text-xs text-amber-400 font-medium">Ver todos ›</button>
-          </div>
-          <div id="dash-recent-watches" class="space-y-2.5"></div>
-        </div>
-
-        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="font-semibold text-white text-sm flex items-center gap-2">
-              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Vendas & Garantias
-            </h3>
-            <button onclick="switchTab('sales')" class="text-xs text-amber-400 font-medium">Histórico ›</button>
-          </div>
-          <div id="dash-recent-sales" class="space-y-2.5"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 2: ESTOQUE DE RELÓGIOS -->
-    <section id="tab-inventory" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
+    <!-- Filtros do Catálogo -->
+    <div class="max-w-5xl w-full mx-auto px-4 pt-5 pb-2 space-y-3">
       <div class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
           <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-          <input type="text" id="search-watch" oninput="renderInventory()" placeholder="Buscar marca, modelo ou nº série..."
+          <input type="text" id="cat-search" oninput="renderPublicCatalog()" placeholder="Buscar marca ou modelo..."
             class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500/60">
         </div>
-        <select id="filter-status" onchange="renderInventory()"
+        <select id="cat-category" onchange="renderPublicCatalog()"
           class="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60">
-          <option value="ALL">Todos os Status</option>
-          <option value="Disponível" selected>Disponíveis</option>
-          <option value="Reservado">Reservados</option>
-          <option value="Manutenção">Manutenção</option>
-          <option value="Vendido">Vendidos</option>
+          <option value="ALL">Todos os Estilos</option>
+          <option value="Automático">Automático</option>
+          <option value="Cronógrafo">Cronógrafo</option>
+          <option value="Quartzo">Quartzo</option>
+          <option value="Digital / G-Shock">Digital</option>
+          <option value="Smartwatch">Smartwatch</option>
         </select>
       </div>
+    </div>
 
-      <div id="inventory-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
-    </section>
+    <!-- Grid de Peças Disponíveis -->
+    <main class="max-w-5xl w-full mx-auto p-4 flex-1">
+      <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </main>
 
-    <!-- ABA 3: VENDAS E GARANTIAS -->
-    <section id="tab-sales" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
-      <div id="sales-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
-    </section>
+    <footer class="border-t border-zinc-900 py-6 text-center text-xs text-zinc-500 px-4">
+      <p class="font-serif text-sm gold-text font-semibold mb-1">LA Relógios</p>
+      <p>Peças selecionadas com garantia e procedência.</p>
+    </footer>
+  </div>
 
-    <!-- ABA 4: AJUSTES, LOGOTIPO, SENHA E SUPABASE -->
-    <section id="tab-settings" class="hidden p-4 md:p-8 space-y-5 max-w-2xl w-full mx-auto">
-      <!-- Personalizar Logo -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
-            <i data-lucide="image" class="w-5 h-5"></i>
-          </div>
+  <!-- ========================================================= -->
+  <!-- MODO 2: PAINEL ADMINISTRATIVO RESTRITO                    -->
+  <!-- ========================================================= -->
+  <div id="admin-app-wrapper" class="w-full flex flex-col md:flex-row min-h-screen">
+
+    <!-- TELA DE BLOQUEIO / SENHA -->
+    <div id="lock-screen" class="fixed inset-0 z-50 bg-zinc-950 flex flex-col items-center justify-center p-6">
+      <div class="w-full max-w-sm bg-zinc-900/90 border border-zinc-800 rounded-3xl p-7 shadow-2xl text-center">
+        <div id="lock-logo-container" class="w-20 h-20 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/20 mb-4 overflow-hidden">
+          <i data-lucide="watch" class="w-10 h-10 stroke-[2.2]"></i>
+        </div>
+        <h1 class="font-serif text-2xl font-bold gold-text tracking-wide">LA Relógios</h1>
+        <p class="text-xs text-zinc-400 uppercase tracking-widest mt-1 mb-6">Acesso Restrito</p>
+
+        <form onsubmit="handleUnlock(event)" class="space-y-4">
           <div>
-            <h3 class="font-bold text-white text-base">Logotipo da LA Relógios</h3>
-            <p class="text-xs text-zinc-400">Salvo na nuvem para todos os seus dispositivos</p>
+            <input type="password" id="lock-password-input" inputmode="numeric" required placeholder="Digite sua senha"
+              class="w-full bg-zinc-950 border border-zinc-800 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-center text-lg tracking-widest text-white focus:outline-none">
+            <p id="lock-error" class="text-xs text-rose-400 mt-2 hidden">Senha incorreta. Tente novamente.</p>
           </div>
-        </div>
-
-        <div class="flex items-center gap-4">
-          <div id="settings-logo-preview" class="w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 overflow-hidden shrink-0 border border-zinc-700">
-            <i data-lucide="watch" class="w-8 h-8"></i>
-          </div>
-          <div class="flex-1 space-y-2">
-            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer transition">
-              <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i> Escolher Imagem do Celular
-              <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
-            </label>
-            <button onclick="removeCustomLogo()" class="block text-xs text-zinc-500 hover:text-rose-400">Restaurar ícone padrão</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- Alterar Senha de Acesso -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
-            <i data-lucide="key-round" class="w-5 h-5"></i>
-          </div>
-          <div>
-            <h3 class="font-bold text-white text-base">Senha de Bloqueio</h3>
-            <p class="text-xs text-zinc-400">Sincronizada no Supabase</p>
-          </div>
-        </div>
-
-        <form onsubmit="changeAppPassword(event)" class="flex gap-2">
-          <input type="text" id="new-app-password" required minlength="4" placeholder="Nova senha (ex: 4589)"
-            class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
-          <button type="submit" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
-            Atualizar
+          <button type="submit" class="w-full py-3.5 rounded-2xl gold-gradient text-zinc-950 font-bold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-lg shadow-amber-500/10">
+            Entrar no Sistema
           </button>
         </form>
+        <p class="text-[11px] text-zinc-600 mt-5">Senha padrão inicial: <strong class="text-zinc-400">1234</strong></p>
       </div>
+    </div>
 
-      <!-- Conexão Supabase -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
-            <i data-lucide="database" class="w-5 h-5"></i>
+    <!-- SIDEBAR DESKTOP -->
+    <aside class="hidden md:flex w-64 bg-zinc-900/80 border-r border-zinc-800/80 flex-col justify-between shrink-0">
+      <div>
+        <div class="p-6 flex items-center gap-3 border-b border-zinc-800/80">
+          <div id="sidebar-logo-container" class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/10 overflow-hidden shrink-0">
+            <i data-lucide="watch" class="w-6 h-6 stroke-[2.2]"></i>
           </div>
           <div>
-            <h3 class="font-bold text-white text-base">Banco de Dados Supabase</h3>
-            <p class="text-xs text-zinc-400">Conectado ao projeto LA Relógios</p>
+            <h1 class="font-serif text-lg font-bold tracking-wide gold-text leading-tight">LA Relógios</h1>
+            <p class="text-[11px] text-zinc-400 uppercase tracking-widest">Painel Admin</p>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Project URL</label>
-            <input type="url" id="sb-url"
-              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+        <nav class="p-4 space-y-1.5">
+          <button onclick="switchTab('dashboard')" id="nav-desk-dashboard" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 transition">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Visão Geral
+          </button>
+          <button onclick="switchTab('inventory')" id="nav-desk-inventory" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+            <i data-lucide="watch" class="w-4 h-4"></i> Estoque de Peças
+          </button>
+          <button onclick="switchTab('sales')" id="nav-desk-sales" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+            <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vendas & Garantias
+          </button>
+          <button onclick="switchTab('settings')" id="nav-desk-settings" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i> Ajustes & Catálogo
+          </button>
+        </nav>
+      </div>
+
+      <div class="p-4 border-t border-zinc-800/80 space-y-2">
+        <div id="db-status-badge-desk" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
+          <span id="db-dot-desk" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="db-text-desk" class="text-zinc-300 truncate">Conectando...</span>
+        </div>
+        <button onclick="lockApp()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-800/80 hover:bg-zinc-800 text-xs text-zinc-400 hover:text-white transition">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i> Bloquear Tela
+        </button>
+      </div>
+    </aside>
+
+    <!-- CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col min-w-0 pb-24 md:pb-6">
+      <header class="sticky top-0 z-20 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="mobile-logo-container" class="md:hidden w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shrink-0 overflow-hidden">
+            <i data-lucide="watch" class="w-5 h-5 stroke-[2.2]"></i>
           </div>
-          <div>
-            <label class="block text-xs text-zinc-400 mb-1">Publishable / Anon Key</label>
-            <input type="password" id="sb-key"
-              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
-          </div>
-          <div class="flex gap-2 pt-1">
-            <button onclick="resetDefaultSupabase()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Restaurar Padrão</button>
-            <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs">Reconectar</button>
+          <div class="truncate">
+            <h2 id="page-title" class="text-base md:text-xl font-bold text-white truncate">Visão Geral</h2>
+            <p id="page-subtitle" class="text-[11px] md:text-xs text-zinc-400 truncate">Resumo financeiro LA Relógios</p>
           </div>
         </div>
-      </div>
-    </section>
-  </main>
 
-  <!-- NAVEGAÇÃO INFERIOR FIXA (MOBILE-FIRST) -->
-  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 flex justify-around items-center pt-2 pb-safe">
-    <button onclick="switchTab('dashboard')" id="nav-mob-dashboard" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-amber-400">
-      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-      <span class="text-[10px] font-semibold">Painel</span>
-    </button>
-    <button onclick="switchTab('inventory')" id="nav-mob-inventory" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
-      <i data-lucide="watch" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Estoque</span>
-    </button>
-    <button onclick="switchTab('sales')" id="nav-mob-sales" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
-      <i data-lucide="badge-dollar-sign" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Vendas</span>
-    </button>
-    <button onclick="switchTab('settings')" id="nav-mob-settings" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
-      <i data-lucide="settings" class="w-5 h-5"></i>
-      <span class="text-[10px] font-medium">Ajustes</span>
-    </button>
-  </nav>
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="fetchAllData(true)" title="Sincronizar Nuvem" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-400 active:scale-95 transition">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button onclick="lockApp()" title="Bloquear Sistema" class="md:hidden p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 active:scale-95">
+            <i data-lucide="lock" class="w-4 h-4"></i>
+          </button>
+          <button onclick="openWatchModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs md:text-sm hover:opacity-95 active:scale-95 transition shadow-lg shadow-amber-500/10">
+            <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+            <span>Relógio</span>
+          </button>
+        </div>
+      </header>
 
-  <!-- MODAL 1: CADASTRAR / EDITAR RELÓGIO -->
+      <!-- ABA 1: DASHBOARD -->
+      <section id="tab-dashboard" class="p-4 md:p-8 space-y-5 max-w-6xl w-full mx-auto">
+        <!-- Atalho Catálogo Público -->
+        <div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-gradient-to-r from-zinc-900 to-amber-950/20 border border-amber-500/20 text-xs">
+          <div class="flex items-center gap-2.5">
+            <i data-lucide="store" class="w-4 h-4 text-amber-400 shrink-0"></i>
+            <span class="text-zinc-200 font-medium">Vitrine Online para Clientes</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="copyCatalogLink()" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 text-zinc-200 font-semibold">Copiar Link</button>
+            <button onclick="previewCatalog()" class="px-2.5 py-1.5 rounded-lg gold-gradient text-zinc-950 font-bold">Ver Loja</button>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+          <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+            <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+              <span class="text-[11px] font-medium uppercase tracking-wider">Em Estoque</span>
+              <i data-lucide="package" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="kpi-stock-count" class="text-2xl font-bold text-white">0</div>
+            <div id="kpi-stock-cost" class="text-[11px] text-zinc-400 mt-1 truncate">Custo: R$ 0,00</div>
+          </div>
+
+          <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+            <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+              <span class="text-[11px] font-medium uppercase tracking-wider">Potencial</span>
+              <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
+            </div>
+            <div id="kpi-stock-potential" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
+            <div class="text-[11px] text-zinc-400 mt-1 truncate">Peças disponíveis</div>
+          </div>
+
+          <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+            <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+              <span class="text-[11px] font-medium uppercase tracking-wider">Faturado</span>
+              <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+            </div>
+            <div id="kpi-total-revenue" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
+            <div id="kpi-sales-count" class="text-[11px] text-zinc-400 mt-1 truncate">0 vendas</div>
+          </div>
+
+          <div class="bg-zinc-900/90 border border-amber-500/30 p-4 rounded-2xl bg-gradient-to-br from-zinc-900 to-amber-950/20">
+            <div class="flex items-center justify-between text-amber-300/80 mb-1.5">
+              <span class="text-[11px] font-medium uppercase tracking-wider">Lucro Líquido</span>
+              <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+            </div>
+            <div id="kpi-total-profit" class="text-xl md:text-2xl font-bold gold-text truncate">R$ 0</div>
+            <div id="kpi-avg-margin" class="text-[11px] text-amber-400/80 mt-1 truncate">Margem real: 0%</div>
+          </div>
+        </div>
+
+        <!-- Últimas Peças & Últimas Vendas -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-white text-sm flex items-center gap-2">
+                <i data-lucide="watch" class="w-4 h-4 text-amber-400"></i> Prontos para Venda
+              </h3>
+              <button onclick="switchTab('inventory')" class="text-xs text-amber-400 font-medium">Ver todos ›</button>
+            </div>
+            <div id="dash-recent-watches" class="space-y-2.5"></div>
+          </div>
+
+          <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="font-semibold text-white text-sm flex items-center gap-2">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Vendas & Garantias
+              </h3>
+              <button onclick="switchTab('sales')" class="text-xs text-amber-400 font-medium">Histórico ›</button>
+            </div>
+            <div id="dash-recent-sales" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ABA 2: ESTOQUE DE RELÓGIOS -->
+      <section id="tab-inventory" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
+        <div class="flex flex-col sm:flex-row gap-2.5">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-watch" oninput="renderInventory()" placeholder="Buscar marca, modelo ou nº série..."
+              class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500/60">
+          </div>
+          <select id="filter-status" onchange="renderInventory()"
+            class="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60">
+            <option value="ALL">Todos os Status</option>
+            <option value="Disponível" selected>Disponíveis</option>
+            <option value="Reservado">Reservados</option>
+            <option value="Manutenção">Manutenção</option>
+            <option value="Vendido">Vendidos</option>
+          </select>
+        </div>
+
+        <div id="inventory-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+      </section>
+
+      <!-- ABA 3: VENDAS E GARANTIAS -->
+      <section id="tab-sales" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
+        <div id="sales-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+      </section>
+
+      <!-- ABA 4: AJUSTES, CATÁLOGO, LOGO E SENHA -->
+      <section id="tab-settings" class="hidden p-4 md:p-8 space-y-5 max-w-2xl w-full mx-auto">
+        <!-- Catálogo Público & WhatsApp -->
+        <div class="bg-zinc-900 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+              <i data-lucide="store" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Catálogo Público (Vitrine)</h3>
+              <p class="text-xs text-zinc-400">Mostra apenas peças disponíveis sem exibir custos</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">WhatsApp da Loja (para clientes chamarem)</label>
+              <div class="flex gap-2">
+                <input type="tel" id="store-whatsapp" placeholder="Ex: 21999999999"
+                  class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <button onclick="saveStoreWhatsapp()" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs">Salvar</button>
+              </div>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="copyCatalogLink()" class="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5 text-amber-400"></i> Copiar Link do Catálogo
+              </button>
+              <button onclick="previewCatalog()" class="py-2.5 px-4 rounded-xl gold-gradient text-zinc-950 font-bold text-xs">
+                Abrir Vitrine
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Personalizar Logo -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+              <i data-lucide="image" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Logotipo da LA Relógios</h3>
+              <p class="text-xs text-zinc-400">Aparece no admin, catálogo público e garantia PDF</p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div id="settings-logo-preview" class="w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 overflow-hidden shrink-0 border border-zinc-700">
+              <i data-lucide="watch" class="w-8 h-8"></i>
+            </div>
+            <div class="flex-1 space-y-2">
+              <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer transition">
+                <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i> Escolher Imagem do Celular
+                <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+              </label>
+              <button onclick="removeCustomLogo()" class="block text-xs text-zinc-500 hover:text-rose-400">Restaurar ícone padrão</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Alterar Senha de Acesso -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <i data-lucide="key-round" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Senha de Bloqueio</h3>
+              <p class="text-xs text-zinc-400">Sincronizada no Supabase</p>
+            </div>
+          </div>
+
+          <form onsubmit="changeAppPassword(event)" class="flex gap-2">
+            <input type="text" id="new-app-password" required minlength="4" placeholder="Nova senha (ex: 4589)"
+              class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            <button type="submit" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
+              Atualizar
+            </button>
+          </form>
+        </div>
+
+        <!-- Conexão Supabase -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="database" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 class="font-bold text-white text-base">Banco de Dados Supabase</h3>
+              <p class="text-xs text-zinc-400">Conectado ao projeto LA Relógios</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Project URL</label>
+              <input type="url" id="sb-url"
+                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block text-xs text-zinc-400 mb-1">Publishable / Anon Key</label>
+              <input type="password" id="sb-key"
+                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button onclick="resetDefaultSupabase()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Restaurar Padrão</button>
+              <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs">Reconectar</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- NAVEGAÇÃO INFERIOR FIXA (MOBILE-FIRST) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 flex justify-around items-center pt-2 pb-safe">
+      <button onclick="switchTab('dashboard')" id="nav-mob-dashboard" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-amber-400">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold">Painel</span>
+      </button>
+      <button onclick="switchTab('inventory')" id="nav-mob-inventory" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+        <i data-lucide="watch" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Estoque</span>
+      </button>
+      <button onclick="switchTab('sales')" id="nav-mob-sales" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+        <i data-lucide="badge-dollar-sign" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Vendas</span>
+      </button>
+      <button onclick="switchTab('settings')" id="nav-mob-settings" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium">Ajustes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL 1: CADASTRAR / EDITAR RELÓGIO (COM UPLOAD DE FOTO) -->
   <div id="modal-watch" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
     <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="sticky top-0 bg-zinc-900 px-5 py-4 border-b border-zinc-800 flex items-center justify-between z-10">
@@ -361,10 +454,29 @@
       </div>
       <form id="form-watch" onsubmit="saveWatch(event)" class="p-5 space-y-4">
         <input type="hidden" id="watch-id">
+
+        <!-- Upload de Foto da Peça -->
+        <div class="flex items-center gap-4 bg-zinc-950 border border-zinc-800 p-3 rounded-2xl">
+          <div id="watch-photo-preview" class="w-20 h-20 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-600 overflow-hidden shrink-0">
+            <i data-lucide="camera" class="w-7 h-7"></i>
+          </div>
+          <div class="flex-1 space-y-1.5">
+            <span class="text-xs font-semibold text-white block">Foto do Relógio</span>
+            <p class="text-[11px] text-zinc-500">Aparece no estoque e no catálogo público</p>
+            <div class="flex items-center gap-3 pt-1">
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-amber-400 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Selecionar Foto
+                <input type="file" accept="image/*" onchange="handleWatchPhotoUpload(event)" class="hidden">
+              </label>
+              <button type="button" onclick="clearWatchPhoto()" class="text-[11px] text-zinc-500 hover:text-rose-400">Remover</button>
+            </div>
+          </div>
+        </div>
+
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-medium text-zinc-400 mb-1">Marca *</label>
-            <input type="text" id="watch-brand" required placeholder="Ex: Seiko, Diesel, Bvlgari"
+            <input type="text" id="watch-brand" required placeholder="Ex: Bvlgari, Diesel, Seiko"
               class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
           </div>
           <div>
@@ -428,13 +540,13 @@
         </div>
 
         <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between text-xs">
-          <span class="text-zinc-400">Lucro Estimado:</span>
+          <span class="text-zinc-400">Lucro Base (sem taxas):</span>
           <span id="preview-profit" class="font-bold text-emerald-400">R$ 0,00 (0%)</span>
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Observações (Estado, pulseira, detalhes)</label>
-          <textarea id="watch-notes" rows="2" placeholder="Ex: Pulseira em aço inox, revisão feita."
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Descrição / Detalhes (Visível no catálogo)</label>
+          <textarea id="watch-notes" rows="2" placeholder="Ex: Caixa 48mm, pulseira em aço inoxidável, à prova d'água."
             class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
         </div>
 
@@ -446,7 +558,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: REGISTRAR VENDA -->
+  <!-- MODAL 2: REGISTRAR VENDA (COM TAXA DE MAQUININHA E PARCELAS) -->
   <div id="modal-sale" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
     <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
@@ -487,18 +599,62 @@
 
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-medium text-zinc-400 mb-1">Valor Final (R$) *</label>
-            <input type="number" step="0.01" id="sale-final-price" required
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Valor Cobrado (R$) *</label>
+            <input type="number" step="0.01" id="sale-final-price" required oninput="calcSaleFeePreview()"
               class="w-full bg-zinc-950 border border-emerald-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-emerald-500">
           </div>
           <div>
             <label class="block text-xs font-medium text-zinc-400 mb-1">Pagamento</label>
-            <select id="sale-payment" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
-              <option value="PIX">PIX</option>
+            <select id="sale-payment" onchange="handlePaymentChange()" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="PIX">PIX (0% taxa)</option>
+              <option value="Dinheiro">Dinheiro (0% taxa)</option>
+              <option value="Cartão de Débito">Cartão de Débito</option>
               <option value="Cartão de Crédito">Cartão de Crédito</option>
-              <option value="Dinheiro">Dinheiro</option>
-              <option value="Transferência">Transferência</option>
+              <option value="Link de Pagamento">Link de Pagamento</option>
             </select>
+          </div>
+        </div>
+
+        <!-- Bloco de Parcelas e Taxa da Maquininha -->
+        <div id="card-fee-box" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-400 mb-1">Parcelas</label>
+              <select id="sale-installments" onchange="calcSaleFeePreview()" class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+                <option value="1">1x (À vista)</option>
+                <option value="2">2x</option>
+                <option value="3">3x</option>
+                <option value="4">4x</option>
+                <option value="5">5x</option>
+                <option value="6">6x</option>
+                <option value="7">7x</option>
+                <option value="8">8x</option>
+                <option value="9">9x</option>
+                <option value="10">10x</option>
+                <option value="11">11x</option>
+                <option value="12">12x</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-zinc-400 mb-1">Taxa Maquininha (%)</label>
+              <input type="number" step="0.01" min="0" max="50" id="sale-fee-percent" value="0" oninput="calcSaleFeePreview()" placeholder="Ex: 4.99"
+                class="w-full bg-zinc-900 border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-zinc-800/80 space-y-1 text-xs">
+            <div class="flex justify-between text-zinc-400">
+              <span>Parcela p/ cliente:</span>
+              <span id="sale-installment-value" class="text-zinc-200 font-medium">1x de R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-zinc-400">
+              <span>Desconto Taxa (<span id="sale-fee-pct-label">0%</span>):</span>
+              <span id="sale-fee-amount-label" class="text-rose-400">- R$ 0,00</span>
+            </div>
+            <div class="flex justify-between font-bold pt-1">
+              <span class="text-zinc-300">Lucro Líquido Real:</span>
+              <span id="sale-net-profit-label" class="text-emerald-400">R$ 0,00</span>
+            </div>
           </div>
         </div>
 
@@ -590,7 +746,6 @@
   </div>
 
   <script>
-    // Credenciais pré-configuradas da LA Relógios
     const DEFAULT_SB_URL = 'https://zrojujwbxcgtdytdllhh.supabase.co';
     const DEFAULT_SB_KEY = 'sb_publishable_yqXYoJzr7vzQ4An7YG1wMw_utNayheW';
 
@@ -600,6 +755,12 @@
     let sales = [];
     let cloudPassword = localStorage.getItem('la_relogios_pass') || '1234';
     let cloudLogo = localStorage.getItem('la_relogios_logo') || '';
+    let storeWhatsapp = localStorage.getItem('la_relogios_wa') || '';
+    let currentWatchPhotoBase64 = '';
+    let activeSaleWatch = null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const isCatalogMode = urlParams.get('catalogo') === '1';
 
     const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -610,17 +771,16 @@
       setTimeout(() => t.classList.add('hidden'), 2800);
     }
 
-// --- BLOQUEIO & SENHA ---
+    // --- BLOQUEIO & SENHA ---
     async function handleUnlock(e) {
       e.preventDefault();
       const input = document.getElementById('lock-password-input');
       const err = document.getElementById('lock-error');
       const btn = e.target.querySelector('button[type="submit"]');
-      
+
       btn.disabled = true;
       btn.textContent = 'Verificando...';
 
-      // Busca a senha mais recente no Supabase antes de validar
       if (isConnected) {
         const { data } = await supabaseClient
           .from('settings')
@@ -648,6 +808,12 @@
       }
     }
 
+    function lockApp() {
+      sessionStorage.removeItem('la_relogios_unlocked');
+      document.getElementById('lock-screen').classList.remove('hidden');
+      document.getElementById('lock-password-input').focus();
+    }
+
     async function changeAppPassword(e) {
       e.preventDefault();
       const newPass = document.getElementById('new-app-password').value.trim();
@@ -657,22 +823,18 @@
         const { error } = await supabaseClient
           .from('settings')
           .upsert({ id: 'la_relogios', app_password: newPass, logo_base64: cloudLogo || null });
-        
-        if (error) {
-          console.error(error);
-          return showToast('Erro ao salvar senha no Supabase!');
-        }
+        if (error) return showToast('Erro ao salvar senha no Supabase!');
       }
 
       cloudPassword = newPass;
       localStorage.setItem('la_relogios_pass', newPass);
       document.getElementById('new-app-password').value = '';
-      showToast('Senha salva com sucesso na nuvem!');
+      showToast('Senha salva na nuvem!');
     }
 
-    // --- LOGOTIPO PERSONALIZADO ---
+    // --- LOGOTIPO & WHATSAPP DA LOJA ---
     function applyCustomLogo() {
-      const containers = ['lock-logo-container', 'sidebar-logo-container', 'mobile-logo-container', 'settings-logo-preview', 'cert-logo-container'];
+      const containers = ['lock-logo-container', 'sidebar-logo-container', 'mobile-logo-container', 'settings-logo-preview', 'cert-logo-container', 'cat-logo-container'];
       containers.forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
@@ -691,28 +853,15 @@
     function handleLogoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(evt) {
-        const img = new Image();
-        img.onload = async function() {
-          const canvas = document.createElement('canvas');
-          const size = 256;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, size, size);
-          const compressed = canvas.toDataURL('image/png', 0.9);
-          cloudLogo = compressed;
-          localStorage.setItem('la_relogios_logo', compressed);
-          applyCustomLogo();
-          if (isConnected) {
-            await supabaseClient.from('settings').upsert({ id: 'la_relogios', app_password: cloudPassword, logo_base64: compressed });
-          }
-          showToast('Logotipo salvo na nuvem!');
-        };
-        img.src = evt.target.result;
-      };
-      reader.readAsDataURL(file);
+      compressImageFile(file, 256, async (compressed) => {
+        cloudLogo = compressed;
+        localStorage.setItem('la_relogios_logo', compressed);
+        applyCustomLogo();
+        if (isConnected) {
+          await supabaseClient.from('settings').upsert({ id: 'la_relogios', app_password: cloudPassword, logo_base64: compressed });
+        }
+        showToast('Logotipo salvo na nuvem!');
+      });
     }
 
     async function removeCustomLogo() {
@@ -725,11 +874,76 @@
       showToast('Ícone padrão restaurado.');
     }
 
+    function saveStoreWhatsapp() {
+      const wa = document.getElementById('store-whatsapp').value.replace(/\D/g, '');
+      storeWhatsapp = wa;
+      localStorage.setItem('la_relogios_wa', wa);
+      showToast('WhatsApp da loja salvo!');
+    }
+
+    function getCatalogUrl() {
+      const base = window.location.origin + window.location.pathname;
+      const waParam = storeWhatsapp ? `&wa=${storeWhatsapp}` : '';
+      return `${base}?catalogo=1${waParam}`;
+    }
+
+    function copyCatalogLink() {
+      navigator.clipboard.writeText(getCatalogUrl());
+      showToast('Link do catálogo copiado!');
+    }
+
+    function previewCatalog() {
+      document.getElementById('admin-app-wrapper').classList.add('hidden');
+      document.getElementById('public-catalog-view').classList.remove('hidden');
+      document.getElementById('btn-exit-preview').classList.remove('hidden');
+      renderPublicCatalog();
+      window.scrollTo({ top: 0 });
+    }
+
+    function exitCatalogPreview() {
+      document.getElementById('public-catalog-view').classList.add('hidden');
+      document.getElementById('admin-app-wrapper').classList.remove('hidden');
+    }
+
+    // Helper de compressão de imagem (mantém o banco rápido e leve)
+    function compressImageFile(file, maxSize, callback) {
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          let w = img.width;
+          let h = img.height;
+          if (w > h) {
+            if (w > maxSize) { h = Math.round((h * maxSize) / w); w = maxSize; }
+          } else {
+            if (h > maxSize) { w = Math.round((w * maxSize) / h); h = maxSize; }
+          }
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL('image/jpeg', 0.82));
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     // --- INICIALIZAÇÃO ---
     window.addEventListener('DOMContentLoaded', async () => {
-      if (sessionStorage.getItem('la_relogios_unlocked') === 'true') {
+      if (urlParams.get('wa')) {
+        storeWhatsapp = urlParams.get('wa').replace(/\D/g, '');
+      }
+      document.getElementById('store-whatsapp').value = storeWhatsapp;
+
+      if (isCatalogMode) {
+        document.getElementById('admin-app-wrapper').classList.add('hidden');
+        document.getElementById('public-catalog-view').classList.remove('hidden');
+      } else if (sessionStorage.getItem('la_relogios_unlocked') === 'true') {
         document.getElementById('lock-screen').classList.add('hidden');
       }
+
       applyCustomLogo();
 
       const savedUrl = localStorage.getItem('la_sb_url') || DEFAULT_SB_URL;
@@ -753,7 +967,7 @@
         console.error(err);
         isConnected = false;
         updateConnectionBadge(false);
-        showToast('Erro ao conectar ao Supabase.');
+        if (!isCatalogMode) showToast('Erro ao conectar ao Supabase.');
       }
     }
 
@@ -778,7 +992,7 @@
       if (!isConnected) return;
       const [wRes, sRes, cfgRes] = await Promise.all([
         supabaseClient.from('watches').select('*').order('created_at', { ascending: false }),
-        supabaseClient.from('sales').select('*').order('created_at', { ascending: false }),
+        isCatalogMode ? Promise.resolve({ data: [] }) : supabaseClient.from('sales').select('*').order('created_at', { ascending: false }),
         supabaseClient.from('settings').select('*').eq('id', 'la_relogios').maybeSingle()
       ]);
 
@@ -796,11 +1010,74 @@
         }
       }
 
-      renderAll();
+      if (isCatalogMode) {
+        renderPublicCatalog();
+      } else {
+        renderAll();
+      }
       if (notify) showToast('Dados sincronizados!');
     }
 
-    // --- NAVEGAÇÃO ---
+    // --- RENDERIZAÇÃO DO CATÁLOGO PÚBLICO ---
+    function renderPublicCatalog() {
+      const q = (document.getElementById('cat-search')?.value || '').toLowerCase();
+      const cat = document.getElementById('cat-category')?.value || 'ALL';
+
+      const available = watches.filter(w => {
+        const isDisp = w.status === 'Disponível';
+        const matchQ = `${w.brand} ${w.model} ${w.reference || ''}`.toLowerCase().includes(q);
+        const matchCat = cat === 'ALL' || w.category === cat;
+        return isDisp && matchQ && matchCat;
+      });
+
+      const grid = document.getElementById('catalog-grid');
+      grid.innerHTML = available.map(w => {
+        const waText = encodeURIComponent(`Olá! Vi o relógio *${w.brand} ${w.model}* no catálogo da *LA Relógios* (${formatBRL(w.sale_price)}) e gostaria de mais informações.`);
+        const waHref = storeWhatsapp ? `https://wa.me/55${storeWhatsapp}?text=${waText}` : `https://wa.me/?text=${waText}`;
+
+        return `
+          <div class="bg-zinc-900 border border-zinc-800/90 rounded-2xl overflow-hidden flex flex-col justify-between shadow-lg">
+            <div>
+              <div class="aspect-square bg-zinc-950 relative overflow-hidden flex items-center justify-center border-b border-zinc-800/80">
+                ${w.image_base64
+                  ? `<img src="${w.image_base64}" alt="${w.brand} ${w.model}" class="w-full h-full object-cover">`
+                  : `<div class="flex flex-col items-center text-zinc-700"><i data-lucide="watch" class="w-14 h-14 stroke-[1.4]"></i><span class="text-[10px] uppercase tracking-widest mt-2">LA Relógios</span></div>`
+                }
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-zinc-950/85 backdrop-blur-md border border-zinc-800 text-[10px] font-semibold text-amber-400 uppercase tracking-wider">
+                  ${w.category || 'Relógio'}
+                </span>
+              </div>
+
+              <div class="p-4">
+                <span class="text-[11px] font-bold uppercase tracking-widest text-amber-400">${w.brand}</span>
+                <h3 class="text-lg font-bold text-white leading-snug mt-0.5">${w.model}</h3>
+                ${w.reference ? `<p class="text-[11px] text-zinc-500 font-mono mt-0.5">Ref: ${w.reference}</p>` : ''}
+                ${w.notes ? `<p class="text-xs text-zinc-400 mt-2.5 leading-relaxed">${w.notes}</p>` : ''}
+              </div>
+            </div>
+
+            <div class="p-4 pt-0 space-y-3">
+              <div class="pt-3 border-t border-zinc-800/80 flex items-baseline justify-between">
+                <span class="text-xs text-zinc-400">Valor</span>
+                <span class="text-xl font-bold text-white">${formatBRL(w.sale_price)}</span>
+              </div>
+
+              <a href="${waHref}" target="_blank" class="w-full py-3 rounded-xl gold-gradient text-zinc-950 font-bold text-xs flex items-center justify-center gap-2 hover:opacity-95 active:scale-[0.99] transition shadow-lg shadow-amber-500/10">
+                <i data-lucide="message-circle" class="w-4 h-4 stroke-[2.3]"></i> Tenho Interesse
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('') || `
+        <div class="col-span-full text-center py-16 px-4">
+          <i data-lucide="watch" class="w-10 h-10 text-zinc-700 mx-auto mb-3"></i>
+          <p class="text-sm text-zinc-400">Nenhuma peça disponível encontrada no momento.</p>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    // --- NAVEGAÇÃO ADMIN ---
     function switchTab(tab) {
       ['dashboard', 'inventory', 'sales', 'settings'].forEach(t => {
         document.getElementById(`tab-${t}`).classList.add('hidden');
@@ -818,16 +1095,16 @@
 
       const titles = {
         dashboard: ['Visão Geral', 'Resumo financeiro LA Relógios'],
-        inventory: ['Estoque', 'Gerencie suas peças e margens'],
-        sales: ['Vendas & Garantias', 'Histórico e certificados PDF'],
-        settings: ['Ajustes', 'Logo, senha e conexão Supabase']
+        inventory: ['Estoque', 'Gerencie fotos, peças e margens'],
+        sales: ['Vendas & Garantias', 'Taxas, parcelas e certificados PDF'],
+        settings: ['Ajustes', 'Catálogo público, logo e senha']
       };
       document.getElementById('page-title').textContent = titles[tab][0];
       document.getElementById('page-subtitle').textContent = titles[tab][1];
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    // --- RENDERIZAÇÃO ---
+    // --- RENDERIZAÇÃO ADMIN ---
     function renderAll() {
       renderDashboard();
       renderInventory();
@@ -849,11 +1126,14 @@
       document.getElementById('kpi-total-revenue').textContent = formatBRL(totalRevenue);
       document.getElementById('kpi-sales-count').textContent = `${sales.length} ${sales.length === 1 ? 'venda' : 'vendas'}`;
       document.getElementById('kpi-total-profit').textContent = formatBRL(totalProfit);
-      document.getElementById('kpi-avg-margin').textContent = `Margem: ${avgMargin}%`;
+      document.getElementById('kpi-avg-margin').textContent = `Margem real: ${avgMargin}%`;
 
       document.getElementById('dash-recent-watches').innerHTML = available.slice(0, 4).map(w => `
-        <div onclick="openSaleModal('${w.id}')" class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 active:bg-zinc-800 cursor-pointer">
-          <div class="min-w-0 pr-2">
+        <div onclick="openSaleModal('${w.id}')" class="flex items-center justify-between p-2.5 rounded-xl bg-zinc-950/80 border border-zinc-800/80 active:bg-zinc-800 cursor-pointer gap-3">
+          <div class="w-11 h-11 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center overflow-hidden shrink-0">
+            ${w.image_base64 ? `<img src="${w.image_base64}" class="w-full h-full object-cover">` : `<i data-lucide="watch" class="w-5 h-5 text-zinc-600"></i>`}
+          </div>
+          <div class="min-w-0 flex-1">
             <div class="font-semibold text-sm text-white truncate">${w.brand} ${w.model}</div>
             <div class="text-[11px] text-zinc-500 font-mono truncate">Série: ${w.serial_number || 'N/A'}</div>
           </div>
@@ -862,13 +1142,13 @@
             <span class="text-[10px] text-emerald-400 font-medium">Vender ›</span>
           </div>
         </div>
-      `).join('') || '<p class="text-xs text-zinc-500 py-4 text-center">Nenhum relógio cadastrado ainda. Toque em "+ Relógio".</p>';
+      `).join('') || '<p class="text-xs text-zinc-500 py-4 text-center">Nenhum relógio cadastrado ainda.</p>';
 
       document.getElementById('dash-recent-sales').innerHTML = sales.slice(0, 4).map(s => `
         <div onclick="openWarrantyModal('${s.id}')" class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 active:bg-zinc-800 cursor-pointer">
           <div class="min-w-0 pr-2">
             <div class="font-semibold text-sm text-white truncate">${s.watch_title}</div>
-            <div class="text-[11px] text-zinc-400 truncate">${s.customer_name} • ${s.warranty_months}m garantia</div>
+            <div class="text-[11px] text-zinc-400 truncate">${s.customer_name} • ${s.installments > 1 ? s.installments + 'x' : s.payment_method}</div>
           </div>
           <div class="text-right shrink-0">
             <div class="font-bold text-sm text-emerald-400">+${formatBRL(s.profit)}</div>
@@ -899,26 +1179,31 @@
         const totalCost = Number(w.cost_price) + Number(w.extra_cost || 0);
         const profit = Number(w.sale_price) - totalCost;
         return `
-          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col justify-between">
             <div>
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">${w.brand}</span>
-                  <h4 class="font-bold text-white text-base leading-snug">${w.model}</h4>
+              <div class="h-44 bg-zinc-950 relative overflow-hidden flex items-center justify-center border-b border-zinc-800/80">
+                ${w.image_base64
+                  ? `<img src="${w.image_base64}" class="w-full h-full object-cover">`
+                  : `<i data-lucide="watch" class="w-10 h-10 text-zinc-700"></i>`
+                }
+                <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-medium border backdrop-blur-md ${statusBadges[w.status] || statusBadges['Disponível']}">${w.status}</span>
+              </div>
+
+              <div class="p-4 pb-2">
+                <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">${w.brand}</span>
+                <h4 class="font-bold text-white text-base leading-snug">${w.model}</h4>
+                <div class="text-xs text-zinc-400 font-mono mt-1">
+                  Ref: ${w.reference || '-'} • Série: <span class="text-zinc-200">${w.serial_number || 'N/A'}</span>
                 </div>
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 ${statusBadges[w.status] || statusBadges['Disponível']}">${w.status}</span>
+                ${w.notes ? `<p class="text-xs text-zinc-500 mt-2 line-clamp-2">${w.notes}</p>` : ''}
               </div>
-              <div class="text-xs text-zinc-400 font-mono mt-1.5">
-                Ref: ${w.reference || '-'} • Série: <span class="text-zinc-200">${w.serial_number || 'N/A'}</span>
-              </div>
-              ${w.notes ? `<p class="text-xs text-zinc-500 mt-2 line-clamp-2">${w.notes}</p>` : ''}
             </div>
 
-            <div class="pt-3 border-t border-zinc-800/80">
-              <div class="flex items-end justify-between mb-3">
+            <div class="p-4 pt-2">
+              <div class="pt-3 border-t border-zinc-800/80 flex items-end justify-between mb-3">
                 <div>
                   <span class="text-[10px] text-zinc-500 block">Custo: ${formatBRL(totalCost)}</span>
-                  <span class="text-xs font-semibold text-emerald-400">Lucro: +${formatBRL(profit)}</span>
+                  <span class="text-xs font-semibold text-emerald-400">Lucro base: +${formatBRL(profit)}</span>
                 </div>
                 <div class="text-right">
                   <span class="text-[10px] text-zinc-500 block">Preço Venda</span>
@@ -942,7 +1227,7 @@
             </div>
           </div>
         `;
-      }).join('') || '<div class="col-span-full text-center py-10 text-sm text-zinc-500">Nenhuma peça encontrada com este filtro.</div>';
+      }).join('') || '<div class="col-span-full text-center py-10 text-sm text-zinc-500">Nenhuma peça encontrada.</div>';
       lucide.createIcons();
     }
 
@@ -950,17 +1235,23 @@
       document.getElementById('sales-cards-container').innerHTML = sales.map(s => {
         const cleanPhone = (s.customer_phone || '').replace(/\D/g, '');
         const waMsg = encodeURIComponent(`Olá ${s.customer_name}! Aqui é da *LA Relógios*. Passando para agradecer pela compra do seu *${s.watch_title}* e enviar seu certificado de garantia de ${s.warranty_months} meses.`);
+        const feeInfo = Number(s.card_fee_amount || 0) > 0
+          ? `<span class="text-[11px] text-rose-400 block">Taxa (${s.card_fee_percent}%): -${formatBRL(s.card_fee_amount)}</span>`
+          : '';
+        const instInfo = Number(s.installments || 1) > 1 ? ` (${s.installments}x)` : '';
+
         return `
           <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="text-[11px] text-zinc-500">${s.sale_date} • ${s.payment_method}</span>
+                <span class="text-[11px] text-zinc-500">${s.sale_date} • ${s.payment_method}${instInfo}</span>
                 <h4 class="font-bold text-white text-base">${s.watch_title}</h4>
                 <p class="text-xs text-zinc-400 mt-0.5">Cliente: <strong class="text-zinc-200">${s.customer_name}</strong></p>
               </div>
               <div class="text-right shrink-0">
                 <div class="font-bold text-white text-base">${formatBRL(s.sale_price)}</div>
-                <div class="text-xs font-semibold text-emerald-400">+${formatBRL(s.profit)} lucro</div>
+                ${feeInfo}
+                <div class="text-xs font-semibold text-emerald-400">+${formatBRL(s.profit)} lucro real</div>
               </div>
             </div>
 
@@ -1001,8 +1292,32 @@
       lucide.createIcons();
     }
 
-    // --- MODAIS & CRUD ---
+    // --- CRUD RELÓGIOS + FOTO ---
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function handleWatchPhotoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, 700, (compressed) => {
+        currentWatchPhotoBase64 = compressed;
+        updateWatchPhotoPreview(compressed);
+      });
+    }
+
+    function clearWatchPhoto() {
+      currentWatchPhotoBase64 = '';
+      updateWatchPhotoPreview('');
+    }
+
+    function updateWatchPhotoPreview(base64) {
+      const box = document.getElementById('watch-photo-preview');
+      if (base64) {
+        box.innerHTML = `<img src="${base64}" class="w-full h-full object-cover">`;
+      } else {
+        box.innerHTML = `<i data-lucide="camera" class="w-7 h-7"></i>`;
+        lucide.createIcons();
+      }
+    }
 
     function calcWatchPreview() {
       const cost = Number(document.getElementById('watch-cost').value || 0);
@@ -1019,6 +1334,9 @@
       const form = document.getElementById('form-watch');
       form.reset();
       document.getElementById('watch-id').value = '';
+      currentWatchPhotoBase64 = '';
+      updateWatchPhotoPreview('');
+
       if (id) {
         const w = watches.find(item => String(item.id) === String(id));
         if (!w) return;
@@ -1034,6 +1352,8 @@
         document.getElementById('watch-extra').value = w.extra_cost || 0;
         document.getElementById('watch-price').value = w.sale_price;
         document.getElementById('watch-notes').value = w.notes || '';
+        currentWatchPhotoBase64 = w.image_base64 || '';
+        updateWatchPhotoPreview(currentWatchPhotoBase64);
       } else {
         document.getElementById('modal-watch-title').textContent = 'Cadastrar Relógio';
       }
@@ -1059,7 +1379,8 @@
         cost_price: Number(document.getElementById('watch-cost').value),
         extra_cost: Number(document.getElementById('watch-extra').value || 0),
         sale_price: Number(document.getElementById('watch-price').value),
-        notes: document.getElementById('watch-notes').value.trim()
+        notes: document.getElementById('watch-notes').value.trim(),
+        image_base64: currentWatchPhotoBase64 || null
       };
 
       const { error } = id
@@ -1071,7 +1392,7 @@
 
       if (error) {
         console.error(error);
-        return showToast('Erro ao salvar no Supabase.');
+        return showToast('Erro ao salvar. Rode o SQL da foto no Supabase.');
       }
 
       await fetchAllData();
@@ -1087,41 +1408,88 @@
       showToast('Peça removida.');
     }
 
+    // --- VENDA + TAXAS DE MAQUININHA E PARCELAS ---
     function openSaleModal(watchId) {
       const w = watches.find(item => String(item.id) === String(watchId));
       if (!w) return;
+      activeSaleWatch = w;
       document.getElementById('sale-watch-id').value = w.id;
       document.getElementById('sale-watch-name').textContent = `${w.brand} ${w.model}`;
       document.getElementById('sale-watch-serial').textContent = `Série: ${w.serial_number || 'N/A'}`;
       document.getElementById('sale-final-price').value = w.sale_price;
       document.getElementById('sale-customer').value = '';
       document.getElementById('sale-phone').value = '';
+      document.getElementById('sale-payment').value = 'PIX';
+      document.getElementById('sale-installments').value = '1';
+      document.getElementById('sale-fee-percent').value = '0';
+      calcSaleFeePreview();
       document.getElementById('modal-sale').classList.remove('hidden');
+    }
+
+    function handlePaymentChange() {
+      const method = document.getElementById('sale-payment').value;
+      const instEl = document.getElementById('sale-installments');
+      const feeEl = document.getElementById('sale-fee-percent');
+
+      if (method === 'PIX' || method === 'Dinheiro') {
+        instEl.value = '1';
+        feeEl.value = '0';
+      } else if (method === 'Cartão de Débito') {
+        instEl.value = '1';
+        if (Number(feeEl.value) === 0) feeEl.value = '1.99';
+      } else if (method === 'Cartão de Crédito' || method === 'Link de Pagamento') {
+        if (Number(feeEl.value) === 0) feeEl.value = '4.99';
+      }
+      calcSaleFeePreview();
+    }
+
+    function calcSaleFeePreview() {
+      if (!activeSaleWatch) return;
+      const finalPrice = Number(document.getElementById('sale-final-price').value || 0);
+      const installments = Number(document.getElementById('sale-installments').value || 1);
+      const feePercent = Number(document.getElementById('sale-fee-percent').value || 0);
+
+      const feeAmount = finalPrice * (feePercent / 100);
+      const totalCost = Number(activeSaleWatch.cost_price) + Number(activeSaleWatch.extra_cost || 0);
+      const netProfit = finalPrice - feeAmount - totalCost;
+      const perInstallment = finalPrice / installments;
+
+      document.getElementById('sale-installment-value').textContent = `${installments}x de ${formatBRL(perInstallment)}`;
+      document.getElementById('sale-fee-pct-label').textContent = `${feePercent}%`;
+      document.getElementById('sale-fee-amount-label').textContent = `- ${formatBRL(feeAmount)}`;
+
+      const profitEl = document.getElementById('sale-net-profit-label');
+      profitEl.textContent = formatBRL(netProfit);
+      profitEl.className = netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400';
     }
 
     async function confirmSale(e) {
       e.preventDefault();
-      if (!isConnected) return showToast('Conecte ao Supabase antes de vender.');
+      if (!isConnected || !activeSaleWatch) return showToast('Conecte ao Supabase antes de vender.');
       const btn = document.getElementById('btn-confirm-sale');
       btn.disabled = true;
       btn.textContent = 'Processando...';
 
-      const watchId = document.getElementById('sale-watch-id').value;
-      const w = watches.find(item => String(item.id) === String(watchId));
-      if (!w) return;
-
       const finalPrice = Number(document.getElementById('sale-final-price').value);
-      const totalCost = Number(w.cost_price) + Number(w.extra_cost || 0);
+      const installments = Number(document.getElementById('sale-installments').value || 1);
+      const feePercent = Number(document.getElementById('sale-fee-percent').value || 0);
+      const feeAmount = Number((finalPrice * (feePercent / 100)).toFixed(2));
+      const totalCost = Number(activeSaleWatch.cost_price) + Number(activeSaleWatch.extra_cost || 0);
+      const netProfit = Number((finalPrice - feeAmount - totalCost).toFixed(2));
+
       const salePayload = {
-        watch_id: w.id,
-        watch_title: `${w.brand} ${w.model}`,
-        serial_number: w.serial_number || '',
+        watch_id: activeSaleWatch.id,
+        watch_title: `${activeSaleWatch.brand} ${activeSaleWatch.model}`,
+        serial_number: activeSaleWatch.serial_number || '',
         customer_name: document.getElementById('sale-customer').value.trim(),
         customer_phone: document.getElementById('sale-phone').value.trim(),
         payment_method: document.getElementById('sale-payment').value,
+        installments: installments,
+        card_fee_percent: feePercent,
+        card_fee_amount: feeAmount,
         sale_price: finalPrice,
         total_cost: totalCost,
-        profit: finalPrice - totalCost,
+        profit: netProfit,
         warranty_months: Number(document.getElementById('sale-warranty').value),
         sale_date: new Date().toISOString().split('T')[0]
       };
@@ -1132,10 +1500,10 @@
 
       if (error) {
         console.error(error);
-        return showToast('Erro ao registrar venda.');
+        return showToast('Erro ao salvar. Rode o SQL das taxas no Supabase.');
       }
 
-      await supabaseClient.from('watches').update({ status: 'Vendido', sale_price: finalPrice }).eq('id', w.id);
+      await supabaseClient.from('watches').update({ status: 'Vendido', sale_price: finalPrice }).eq('id', activeSaleWatch.id);
       await fetchAllData();
 
       closeModal('modal-sale');
