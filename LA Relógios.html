@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>LA Relógios — Gestão & Vendas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Playfair Display', 'serif'],
+          },
+          colors: {
+            gold: {
+              400: '#fbbf24',
+              500: '#d4af37',
+              600: '#b4942b',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #09090b; color: #f4f4f5; -webkit-tap-highlight-color: transparent; }
+    .gold-gradient { background: linear-gradient(135deg, #d4af37 0%, #f3e5ab 50%, #b4942b 100%); }
+    .gold-text { background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #18181b; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 3px; }
+
+    /* Estilos exclusivos para impressão / PDF do Certificado de Garantia */
+    @media print {
+      body * { visibility: hidden !important; }
+      #warranty-print-area, #warranty-print-area * { visibility: visible !important; }
+      #warranty-print-area {
+        position: fixed !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        background: #ffffff !important;
+        color: #111827 !important;
+        padding: 32px !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col md:flex-row antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- TELA DE BLOQUEIO / SENHA -->
+  <div id="lock-screen" class="fixed inset-0 z-50 bg-zinc-950 flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-sm bg-zinc-900/90 border border-zinc-800 rounded-3xl p-7 shadow-2xl text-center">
+      <div id="lock-logo-container" class="w-20 h-20 mx-auto rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/20 mb-4 overflow-hidden">
+        <i data-lucide="watch" class="w-10 h-10 stroke-[2.2]"></i>
+      </div>
+      <h1 class="font-serif text-2xl font-bold gold-text tracking-wide">LA Relógios</h1>
+      <p class="text-xs text-zinc-400 uppercase tracking-widest mt-1 mb-6">Acesso Restrito</p>
+
+      <form onsubmit="handleUnlock(event)" class="space-y-4">
+        <div>
+          <input type="password" id="lock-password-input" inputmode="numeric" required placeholder="Digite sua senha"
+            class="w-full bg-zinc-950 border border-zinc-800 focus:border-amber-500 rounded-2xl px-4 py-3.5 text-center text-lg tracking-widest text-white focus:outline-none">
+          <p id="lock-error" class="text-xs text-rose-400 mt-2 hidden">Senha incorreta. Tente novamente.</p>
+        </div>
+        <button type="submit" class="w-full py-3.5 rounded-2xl gold-gradient text-zinc-950 font-bold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-lg shadow-amber-500/10">
+          Entrar no Sistema
+        </button>
+      </form>
+      <p class="text-[11px] text-zinc-600 mt-5">Senha padrão inicial: <strong class="text-zinc-400">1234</strong></p>
+    </div>
+  </div>
+
+  <!-- SIDEBAR DESKTOP -->
+  <aside class="hidden md:flex w-64 bg-zinc-900/80 border-r border-zinc-800/80 flex-col justify-between shrink-0">
+    <div>
+      <div class="p-6 flex items-center gap-3 border-b border-zinc-800/80">
+        <div id="sidebar-logo-container" class="w-11 h-11 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shadow-lg shadow-amber-500/10 overflow-hidden shrink-0">
+          <i data-lucide="watch" class="w-6 h-6 stroke-[2.2]"></i>
+        </div>
+        <div>
+          <h1 class="font-serif text-lg font-bold tracking-wide gold-text leading-tight">LA Relógios</h1>
+          <p class="text-[11px] text-zinc-400 uppercase tracking-widest">Painel Admin</p>
+        </div>
+      </div>
+
+      <nav class="p-4 space-y-1.5">
+        <button onclick="switchTab('dashboard')" id="nav-desk-dashboard" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Visão Geral
+        </button>
+        <button onclick="switchTab('inventory')" id="nav-desk-inventory" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+          <i data-lucide="watch" class="w-4 h-4"></i> Estoque de Peças
+        </button>
+        <button onclick="switchTab('sales')" id="nav-desk-sales" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+          <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vendas & Garantias
+        </button>
+        <button onclick="switchTab('settings')" id="nav-desk-settings" class="nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i> Ajustes & Nuvem
+        </button>
+      </nav>
+    </div>
+
+    <div class="p-4 border-t border-zinc-800/80 space-y-2">
+      <div id="db-status-badge-desk" class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-800 text-xs">
+        <span id="db-dot-desk" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="db-text-desk" class="text-zinc-300 truncate">Conectando...</span>
+      </div>
+      <button onclick="lockApp()" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-zinc-800/80 hover:bg-zinc-800 text-xs text-zinc-400 hover:text-white transition">
+        <i data-lucide="lock" class="w-3.5 h-3.5"></i> Bloquear Tela
+      </button>
+    </div>
+  </aside>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <main class="flex-1 flex flex-col min-w-0 pb-24 md:pb-6">
+    <!-- Topbar Mobile + Desktop -->
+    <header class="sticky top-0 z-20 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 md:px-8 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div id="mobile-logo-container" class="md:hidden w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-zinc-950 shrink-0 overflow-hidden">
+          <i data-lucide="watch" class="w-5 h-5 stroke-[2.2]"></i>
+        </div>
+        <div class="truncate">
+          <h2 id="page-title" class="text-base md:text-xl font-bold text-white truncate">Visão Geral</h2>
+          <p id="page-subtitle" class="text-[11px] md:text-xs text-zinc-400 truncate">Resumo financeiro LA Relógios</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="fetchAllData(true)" title="Sincronizar Nuvem" class="p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-amber-400 active:scale-95 transition">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button onclick="lockApp()" title="Bloquear Sistema" class="md:hidden p-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 active:scale-95">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+        </button>
+        <button onclick="openWatchModal()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs md:text-sm hover:opacity-95 active:scale-95 transition shadow-lg shadow-amber-500/10">
+          <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+          <span>Relógio</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ABA 1: DASHBOARD -->
+    <section id="tab-dashboard" class="p-4 md:p-8 space-y-5 max-w-6xl w-full mx-auto">
+      <!-- Status Mobile Nuvem -->
+      <div onclick="switchTab('settings')" class="md:hidden flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-xs active:bg-zinc-800">
+        <div class="flex items-center gap-2">
+          <span id="db-dot-mob" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="db-text-mob" class="text-zinc-300 font-medium">Conectando ao Supabase...</span>
+        </div>
+        <span class="text-amber-400 font-medium">Ajustes ›</span>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
+        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+            <span class="text-[11px] font-medium uppercase tracking-wider">Em Estoque</span>
+            <i data-lucide="package" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="kpi-stock-count" class="text-2xl font-bold text-white">0</div>
+          <div id="kpi-stock-cost" class="text-[11px] text-zinc-400 mt-1 truncate">Custo: R$ 0,00</div>
+        </div>
+
+        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+            <span class="text-[11px] font-medium uppercase tracking-wider">Potencial</span>
+            <i data-lucide="trending-up" class="w-4 h-4 text-blue-400"></i>
+          </div>
+          <div id="kpi-stock-potential" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
+          <div class="text-[11px] text-zinc-400 mt-1 truncate">Peças disponíveis</div>
+        </div>
+
+        <div class="bg-zinc-900/90 border border-zinc-800/90 p-4 rounded-2xl">
+          <div class="flex items-center justify-between text-zinc-400 mb-1.5">
+            <span class="text-[11px] font-medium uppercase tracking-wider">Faturado</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="kpi-total-revenue" class="text-xl md:text-2xl font-bold text-white truncate">R$ 0</div>
+          <div id="kpi-sales-count" class="text-[11px] text-zinc-400 mt-1 truncate">0 vendas</div>
+        </div>
+
+        <div class="bg-zinc-900/90 border border-amber-500/30 p-4 rounded-2xl bg-gradient-to-br from-zinc-900 to-amber-950/20">
+          <div class="flex items-center justify-between text-amber-300/80 mb-1.5">
+            <span class="text-[11px] font-medium uppercase tracking-wider">Lucro Líquido</span>
+            <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="kpi-total-profit" class="text-xl md:text-2xl font-bold gold-text truncate">R$ 0</div>
+          <div id="kpi-avg-margin" class="text-[11px] text-amber-400/80 mt-1 truncate">Margem: 0%</div>
+        </div>
+      </div>
+
+      <!-- Últimas Peças & Últimas Vendas -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-white text-sm flex items-center gap-2">
+              <i data-lucide="watch" class="w-4 h-4 text-amber-400"></i> Prontos para Venda
+            </h3>
+            <button onclick="switchTab('inventory')" class="text-xs text-amber-400 font-medium">Ver todos ›</button>
+          </div>
+          <div id="dash-recent-watches" class="space-y-2.5"></div>
+        </div>
+
+        <div class="bg-zinc-900/80 border border-zinc-800 rounded-2xl p-4 md:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-semibold text-white text-sm flex items-center gap-2">
+              <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i> Vendas & Garantias
+            </h3>
+            <button onclick="switchTab('sales')" class="text-xs text-amber-400 font-medium">Histórico ›</button>
+          </div>
+          <div id="dash-recent-sales" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: ESTOQUE DE RELÓGIOS -->
+    <section id="tab-inventory" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="search-watch" oninput="renderInventory()" placeholder="Buscar marca, modelo ou nº série..."
+            class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500/60">
+        </div>
+        <select id="filter-status" onchange="renderInventory()"
+          class="bg-zinc-900 border border-zinc-800 rounded-xl px-3.5 py-3 text-sm text-zinc-200 focus:outline-none focus:border-amber-500/60">
+          <option value="ALL">Todos os Status</option>
+          <option value="Disponível" selected>Disponíveis</option>
+          <option value="Reservado">Reservados</option>
+          <option value="Manutenção">Manutenção</option>
+          <option value="Vendido">Vendidos</option>
+        </select>
+      </div>
+
+      <div id="inventory-cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- ABA 3: VENDAS E GARANTIAS -->
+    <section id="tab-sales" class="hidden p-4 md:p-8 space-y-4 max-w-6xl w-full mx-auto">
+      <div id="sales-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+    </section>
+
+    <!-- ABA 4: AJUSTES, LOGOTIPO, SENHA E SUPABASE -->
+    <section id="tab-settings" class="hidden p-4 md:p-8 space-y-5 max-w-2xl w-full mx-auto">
+      <!-- Personalizar Logo -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center">
+            <i data-lucide="image" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">Logotipo da LA Relógios</h3>
+            <p class="text-xs text-zinc-400">Salvo na nuvem para todos os seus dispositivos</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div id="settings-logo-preview" class="w-16 h-16 rounded-2xl gold-gradient flex items-center justify-center text-zinc-950 overflow-hidden shrink-0 border border-zinc-700">
+            <i data-lucide="watch" class="w-8 h-8"></i>
+          </div>
+          <div class="flex-1 space-y-2">
+            <label class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i> Escolher Imagem do Celular
+              <input type="file" accept="image/*" onchange="handleLogoUpload(event)" class="hidden">
+            </label>
+            <button onclick="removeCustomLogo()" class="block text-xs text-zinc-500 hover:text-rose-400">Restaurar ícone padrão</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alterar Senha de Acesso -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+            <i data-lucide="key-round" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">Senha de Bloqueio</h3>
+            <p class="text-xs text-zinc-400">Sincronizada no Supabase</p>
+          </div>
+        </div>
+
+        <form onsubmit="changeAppPassword(event)" class="flex gap-2">
+          <input type="text" id="new-app-password" required minlength="4" placeholder="Nova senha (ex: 4589)"
+            class="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          <button type="submit" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs transition">
+            Atualizar
+          </button>
+        </form>
+      </div>
+
+      <!-- Conexão Supabase -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+            <i data-lucide="database" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-bold text-white text-base">Banco de Dados Supabase</h3>
+            <p class="text-xs text-zinc-400">Conectado ao projeto LA Relógios</p>
+          </div>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Project URL</label>
+            <input type="url" id="sb-url"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs text-zinc-400 mb-1">Publishable / Anon Key</label>
+            <input type="password" id="sb-key"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button onclick="resetDefaultSupabase()" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">Restaurar Padrão</button>
+            <button onclick="saveSupabaseConfig()" class="flex-1 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs">Reconectar</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- NAVEGAÇÃO INFERIOR FIXA (MOBILE-FIRST) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-zinc-950/95 backdrop-blur-lg border-t border-zinc-800/90 flex justify-around items-center pt-2 pb-safe">
+    <button onclick="switchTab('dashboard')" id="nav-mob-dashboard" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-amber-400">
+      <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+      <span class="text-[10px] font-semibold">Painel</span>
+    </button>
+    <button onclick="switchTab('inventory')" id="nav-mob-inventory" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+      <i data-lucide="watch" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Estoque</span>
+    </button>
+    <button onclick="switchTab('sales')" id="nav-mob-sales" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+      <i data-lucide="badge-dollar-sign" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Vendas</span>
+    </button>
+    <button onclick="switchTab('settings')" id="nav-mob-settings" class="nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span class="text-[10px] font-medium">Ajustes</span>
+    </button>
+  </nav>
+
+  <!-- MODAL 1: CADASTRAR / EDITAR RELÓGIO -->
+  <div id="modal-watch" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
+    <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="sticky top-0 bg-zinc-900 px-5 py-4 border-b border-zinc-800 flex items-center justify-between z-10">
+        <h3 id="modal-watch-title" class="text-base font-bold text-white">Cadastrar Relógio</h3>
+        <button onclick="closeModal('modal-watch')" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="form-watch" onsubmit="saveWatch(event)" class="p-5 space-y-4">
+        <input type="hidden" id="watch-id">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Marca *</label>
+            <input type="text" id="watch-brand" required placeholder="Ex: Seiko, Diesel, Bvlgari"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Modelo *</label>
+            <input type="text" id="watch-model" required placeholder="Ex: Chronograph 10 BAR"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Referência</label>
+            <input type="text" id="watch-ref" placeholder="Ex: DZ4318"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Nº de Série</label>
+            <input type="text" id="watch-serial" placeholder="Ex: 84920192"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Movimento</label>
+            <select id="watch-category" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="Automático">Automático</option>
+              <option value="Quartzo">Quartzo (Bateria)</option>
+              <option value="Cronógrafo">Cronógrafo</option>
+              <option value="Digital / G-Shock">Digital</option>
+              <option value="Smartwatch">Smartwatch</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Status</label>
+            <select id="watch-status" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+              <option value="Disponível">Disponível</option>
+              <option value="Reservado">Reservado</option>
+              <option value="Manutenção">Manutenção</option>
+              <option value="Vendido">Vendido</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Compra (R$) *</label>
+            <input type="number" step="0.01" id="watch-cost" required oninput="calcWatchPreview()" placeholder="0,00"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-zinc-400 mb-1">Extras (R$)</label>
+            <input type="number" step="0.01" id="watch-extra" value="0" oninput="calcWatchPreview()" placeholder="0,00"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-amber-400 mb-1">Venda (R$) *</label>
+            <input type="number" step="0.01" id="watch-price" required oninput="calcWatchPreview()" placeholder="0,00"
+              class="w-full bg-zinc-950 border border-amber-500/40 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+          </div>
+        </div>
+
+        <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-3 flex items-center justify-between text-xs">
+          <span class="text-zinc-400">Lucro Estimado:</span>
+          <span id="preview-profit" class="font-bold text-emerald-400">R$ 0,00 (0%)</span>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Observações (Estado, pulseira, detalhes)</label>
+          <textarea id="watch-notes" rows="2" placeholder="Ex: Pulseira em aço inox, revisão feita."
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+
+        <div class="flex gap-2.5 pt-2 pb-safe">
+          <button type="button" onclick="closeModal('modal-watch')" class="flex-1 py-3 rounded-xl bg-zinc-800 text-sm text-zinc-300 font-medium">Cancelar</button>
+          <button type="submit" id="btn-save-watch" class="flex-1 py-3 rounded-xl gold-gradient text-zinc-950 font-bold text-sm">Salvar Peça</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 2: REGISTRAR VENDA -->
+  <div id="modal-sale" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
+    <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
+      <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <i data-lucide="badge-dollar-sign" class="w-5 h-5 text-emerald-400"></i> Fechar Venda
+        </h3>
+        <button onclick="closeModal('modal-sale')" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="confirmSale(event)" class="p-5 space-y-4">
+        <input type="hidden" id="sale-watch-id">
+        <div class="bg-zinc-950 border border-zinc-800 p-3.5 rounded-xl">
+          <div id="sale-watch-name" class="font-bold text-white text-sm"></div>
+          <div id="sale-watch-serial" class="text-xs text-zinc-400 font-mono mt-0.5"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Nome do Cliente *</label>
+          <input type="text" id="sale-customer" required placeholder="Nome completo do comprador"
+            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">WhatsApp</label>
+            <input type="tel" id="sale-phone" placeholder="21999999999"
+              class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Garantia</label>
+            <select id="sale-warranty" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="3">3 Meses</option>
+              <option value="6">6 Meses</option>
+              <option value="12" selected>12 Meses (1 Ano)</option>
+              <option value="24">24 Meses (2 Anos)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Valor Final (R$) *</label>
+            <input type="number" step="0.01" id="sale-final-price" required
+              class="w-full bg-zinc-950 border border-emerald-500/40 rounded-xl px-3.5 py-2.5 text-sm text-white font-semibold focus:outline-none focus:border-emerald-500">
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-zinc-400 mb-1">Pagamento</label>
+            <select id="sale-payment" class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="PIX">PIX</option>
+              <option value="Cartão de Crédito">Cartão de Crédito</option>
+              <option value="Dinheiro">Dinheiro</option>
+              <option value="Transferência">Transferência</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex gap-2.5 pt-2 pb-safe">
+          <button type="button" onclick="closeModal('modal-sale')" class="flex-1 py-3 rounded-xl bg-zinc-800 text-sm text-zinc-300">Cancelar</button>
+          <button type="submit" id="btn-confirm-sale" class="flex-1 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm">Confirmar Venda</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CERTIFICADO DE GARANTIA (IMPRESSÃO / PDF) -->
+  <div id="modal-warranty" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+    <div class="w-full max-w-xl my-auto">
+      <div class="no-print flex items-center justify-between bg-zinc-900 border border-zinc-800 rounded-t-2xl px-4 py-3">
+        <span class="text-xs font-semibold text-zinc-300">Prévia do Certificado</span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg gold-gradient text-zinc-950 font-bold text-xs">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Imprimir / Salvar PDF
+          </button>
+          <button onclick="closeModal('modal-warranty')" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <div id="warranty-print-area" class="bg-white text-zinc-900 p-6 md:p-10 rounded-b-2xl shadow-2xl border-x border-b border-zinc-300">
+        <div class="border-2 border-amber-600/60 p-6 md:p-8 rounded-xl relative">
+          <div class="flex flex-col items-center text-center border-b border-zinc-200 pb-6">
+            <div id="cert-logo-container" class="w-16 h-16 rounded-2xl bg-zinc-950 text-amber-400 flex items-center justify-center mb-3 overflow-hidden">
+              <i data-lucide="watch" class="w-8 h-8"></i>
+            </div>
+            <h1 class="font-serif text-2xl font-bold tracking-wider text-zinc-950 uppercase">LA Relógios</h1>
+            <p class="text-[11px] uppercase tracking-[0.25em] text-amber-700 font-semibold mt-1">Certificado de Autenticidade & Garantia</p>
+          </div>
+
+          <div class="py-6 space-y-4 text-sm">
+            <p class="text-zinc-600 leading-relaxed text-center text-xs md:text-sm">
+              A <strong>LA Relógios</strong> certifica que o relógio abaixo discriminado foi devidamente inspecionado, testado e entregue em perfeitas condições de funcionamento.
+            </p>
+
+            <div class="bg-zinc-50 border border-zinc-200 rounded-xl p-4 space-y-2.5 text-xs md:text-sm">
+              <div class="flex justify-between border-b border-zinc-200 pb-2">
+                <span class="text-zinc-500">Cliente:</span>
+                <span id="cert-customer" class="font-bold text-zinc-900"></span>
+              </div>
+              <div class="flex justify-between border-b border-zinc-200 pb-2">
+                <span class="text-zinc-500">Modelo / Peça:</span>
+                <span id="cert-watch" class="font-bold text-zinc-900"></span>
+              </div>
+              <div class="flex justify-between border-b border-zinc-200 pb-2">
+                <span class="text-zinc-500">Número de Série:</span>
+                <span id="cert-serial" class="font-mono font-semibold text-zinc-900"></span>
+              </div>
+              <div class="flex justify-between border-b border-zinc-200 pb-2">
+                <span class="text-zinc-500">Data da Compra:</span>
+                <span id="cert-date" class="font-semibold text-zinc-900"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-zinc-500">Garantia Válida Até:</span>
+                <span id="cert-expires" class="font-bold text-emerald-700"></span>
+              </div>
+            </div>
+
+            <div class="text-[11px] text-zinc-500 leading-relaxed pt-2">
+              <strong>Termos de Cobertura:</strong> Esta garantia cobre defeitos de funcionamento no maquinário/movimento durante o prazo estipulado. Não estão cobertos danos causados por mau uso, quedas, impactos, quebra de vidro, desgaste natural de pulseira/bateria ou infiltração de água fora das especificações de resistência do fabricante.
+            </div>
+          </div>
+
+          <div class="pt-6 border-t border-zinc-200 flex items-end justify-between text-xs">
+            <div>
+              <p class="font-mono text-[10px] text-zinc-400" id="cert-id"></p>
+              <p class="text-zinc-500 mt-0.5">LA Relógios — Excelência em Relojoaria</p>
+            </div>
+            <div class="text-center">
+              <div class="w-36 border-b border-zinc-400 mb-1"></div>
+              <span class="text-[11px] font-semibold text-zinc-700">Assinatura Responsável</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-900 border border-zinc-700 text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs font-medium whitespace-nowrap">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Ação concluída</span>
+  </div>
+
+  <script>
+    // Credenciais pré-configuradas da LA Relógios
+    const DEFAULT_SB_URL = 'https://zrojujwbxcgtdytdllhh.supabase.co';
+    const DEFAULT_SB_KEY = 'sb_publishable_yqXYoJzr7vzQ4An7YG1wMw_utNayheW';
+
+    let supabaseClient = null;
+    let isConnected = false;
+    let watches = [];
+    let sales = [];
+    let cloudPassword = localStorage.getItem('la_relogios_pass') || '1234';
+    let cloudLogo = localStorage.getItem('la_relogios_logo') || '';
+
+    const formatBRL = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.classList.remove('hidden');
+      setTimeout(() => t.classList.add('hidden'), 2800);
+    }
+
+// --- BLOQUEIO & SENHA ---
+    async function handleUnlock(e) {
+      e.preventDefault();
+      const input = document.getElementById('lock-password-input');
+      const err = document.getElementById('lock-error');
+      const btn = e.target.querySelector('button[type="submit"]');
+      
+      btn.disabled = true;
+      btn.textContent = 'Verificando...';
+
+      // Busca a senha mais recente no Supabase antes de validar
+      if (isConnected) {
+        const { data } = await supabaseClient
+          .from('settings')
+          .select('app_password')
+          .eq('id', 'la_relogios')
+          .maybeSingle();
+        if (data && data.app_password) {
+          cloudPassword = data.app_password;
+          localStorage.setItem('la_relogios_pass', cloudPassword);
+        }
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Entrar no Sistema';
+
+      if (input.value === cloudPassword) {
+        sessionStorage.setItem('la_relogios_unlocked', 'true');
+        document.getElementById('lock-screen').classList.add('hidden');
+        err.classList.add('hidden');
+        input.value = '';
+      } else {
+        err.classList.remove('hidden');
+        input.value = '';
+        input.focus();
+      }
+    }
+
+    async function changeAppPassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById('new-app-password').value.trim();
+      if (newPass.length < 4) return showToast('Use pelo menos 4 caracteres.');
+
+      if (isConnected) {
+        const { error } = await supabaseClient
+          .from('settings')
+          .upsert({ id: 'la_relogios', app_password: newPass, logo_base64: cloudLogo || null });
+        
+        if (error) {
+          console.error(error);
+          return showToast('Erro ao salvar senha no Supabase!');
+        }
+      }
+
+      cloudPassword = newPass;
+      localStorage.setItem('la_relogios_pass', newPass);
+      document.getElementById('new-app-password').value = '';
+      showToast('Senha salva com sucesso na nuvem!');
+    }
+
+    // --- LOGOTIPO PERSONALIZADO ---
+    function applyCustomLogo() {
+      const containers = ['lock-logo-container', 'sidebar-logo-container', 'mobile-logo-container', 'settings-logo-preview', 'cert-logo-container'];
+      containers.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (cloudLogo) {
+          el.innerHTML = `<img src="${cloudLogo}" alt="LA Relógios" class="w-full h-full object-cover">`;
+          el.classList.remove('gold-gradient');
+          el.classList.add('bg-zinc-950');
+        } else {
+          el.innerHTML = `<i data-lucide="watch" class="w-6 h-6 stroke-[2.2]"></i>`;
+          if (id !== 'cert-logo-container') el.classList.add('gold-gradient');
+        }
+      });
+      lucide.createIcons();
+    }
+
+    function handleLogoUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = new Image();
+        img.onload = async function() {
+          const canvas = document.createElement('canvas');
+          const size = 256;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, size, size);
+          const compressed = canvas.toDataURL('image/png', 0.9);
+          cloudLogo = compressed;
+          localStorage.setItem('la_relogios_logo', compressed);
+          applyCustomLogo();
+          if (isConnected) {
+            await supabaseClient.from('settings').upsert({ id: 'la_relogios', app_password: cloudPassword, logo_base64: compressed });
+          }
+          showToast('Logotipo salvo na nuvem!');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function removeCustomLogo() {
+      cloudLogo = '';
+      localStorage.removeItem('la_relogios_logo');
+      applyCustomLogo();
+      if (isConnected) {
+        await supabaseClient.from('settings').upsert({ id: 'la_relogios', app_password: cloudPassword, logo_base64: null });
+      }
+      showToast('Ícone padrão restaurado.');
+    }
+
+    // --- INICIALIZAÇÃO ---
+    window.addEventListener('DOMContentLoaded', async () => {
+      if (sessionStorage.getItem('la_relogios_unlocked') === 'true') {
+        document.getElementById('lock-screen').classList.add('hidden');
+      }
+      applyCustomLogo();
+
+      const savedUrl = localStorage.getItem('la_sb_url') || DEFAULT_SB_URL;
+      const savedKey = localStorage.getItem('la_sb_key') || DEFAULT_SB_KEY;
+      document.getElementById('sb-url').value = savedUrl;
+      document.getElementById('sb-key').value = savedKey;
+
+      await initSupabase(savedUrl, savedKey);
+      lucide.createIcons();
+    });
+
+    async function initSupabase(url, key) {
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        const { error } = await supabaseClient.from('watches').select('id').limit(1);
+        if (error) throw error;
+        isConnected = true;
+        updateConnectionBadge(true);
+        await fetchAllData();
+      } catch (err) {
+        console.error(err);
+        isConnected = false;
+        updateConnectionBadge(false);
+        showToast('Erro ao conectar ao Supabase.');
+      }
+    }
+
+    function updateConnectionBadge(connected) {
+      ['desk', 'mob'].forEach(prefix => {
+        const dot = document.getElementById(`db-dot-${prefix}`);
+        const text = document.getElementById(`db-text-${prefix}`);
+        if (!dot || !text) return;
+        if (connected) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          text.textContent = 'Supabase Online';
+          text.className = 'text-emerald-400 font-medium truncate';
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse';
+          text.textContent = 'Offline / Verificar Key';
+          text.className = 'text-rose-400 truncate';
+        }
+      });
+    }
+
+    async function fetchAllData(notify = false) {
+      if (!isConnected) return;
+      const [wRes, sRes, cfgRes] = await Promise.all([
+        supabaseClient.from('watches').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('sales').select('*').order('created_at', { ascending: false }),
+        supabaseClient.from('settings').select('*').eq('id', 'la_relogios').maybeSingle()
+      ]);
+
+      if (!wRes.error) watches = wRes.data || [];
+      if (!sRes.error) sales = sRes.data || [];
+      if (!cfgRes.error && cfgRes.data) {
+        if (cfgRes.data.app_password) {
+          cloudPassword = cfgRes.data.app_password;
+          localStorage.setItem('la_relogios_pass', cloudPassword);
+        }
+        if (cfgRes.data.logo_base64) {
+          cloudLogo = cfgRes.data.logo_base64;
+          localStorage.setItem('la_relogios_logo', cloudLogo);
+          applyCustomLogo();
+        }
+      }
+
+      renderAll();
+      if (notify) showToast('Dados sincronizados!');
+    }
+
+    // --- NAVEGAÇÃO ---
+    function switchTab(tab) {
+      ['dashboard', 'inventory', 'sales', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+        const dBtn = document.getElementById(`nav-desk-${t}`);
+        if (dBtn) dBtn.className = 'nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/60 transition';
+        const mBtn = document.getElementById(`nav-mob-${t}`);
+        if (mBtn) mBtn.className = 'nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-zinc-500';
+      });
+
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+      const activeDesk = document.getElementById(`nav-desk-${tab}`);
+      if (activeDesk) activeDesk.className = 'nav-desk-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 transition';
+      const activeMob = document.getElementById(`nav-mob-${tab}`);
+      if (activeMob) activeMob.className = 'nav-mob-btn flex flex-col items-center gap-1 py-1 px-3 text-amber-400';
+
+      const titles = {
+        dashboard: ['Visão Geral', 'Resumo financeiro LA Relógios'],
+        inventory: ['Estoque', 'Gerencie suas peças e margens'],
+        sales: ['Vendas & Garantias', 'Histórico e certificados PDF'],
+        settings: ['Ajustes', 'Logo, senha e conexão Supabase']
+      };
+      document.getElementById('page-title').textContent = titles[tab][0];
+      document.getElementById('page-subtitle').textContent = titles[tab][1];
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // --- RENDERIZAÇÃO ---
+    function renderAll() {
+      renderDashboard();
+      renderInventory();
+      renderSales();
+      lucide.createIcons();
+    }
+
+    function renderDashboard() {
+      const available = watches.filter(w => w.status === 'Disponível' || w.status === 'Reservado');
+      const stockCost = available.reduce((acc, w) => acc + Number(w.cost_price) + Number(w.extra_cost || 0), 0);
+      const stockPotential = available.reduce((acc, w) => acc + Number(w.sale_price), 0);
+      const totalRevenue = sales.reduce((acc, s) => acc + Number(s.sale_price), 0);
+      const totalProfit = sales.reduce((acc, s) => acc + Number(s.profit), 0);
+      const avgMargin = totalRevenue > 0 ? ((totalProfit / totalRevenue) * 100).toFixed(0) : 0;
+
+      document.getElementById('kpi-stock-count').textContent = `${available.length} un.`;
+      document.getElementById('kpi-stock-cost').textContent = `Custo: ${formatBRL(stockCost)}`;
+      document.getElementById('kpi-stock-potential').textContent = formatBRL(stockPotential);
+      document.getElementById('kpi-total-revenue').textContent = formatBRL(totalRevenue);
+      document.getElementById('kpi-sales-count').textContent = `${sales.length} ${sales.length === 1 ? 'venda' : 'vendas'}`;
+      document.getElementById('kpi-total-profit').textContent = formatBRL(totalProfit);
+      document.getElementById('kpi-avg-margin').textContent = `Margem: ${avgMargin}%`;
+
+      document.getElementById('dash-recent-watches').innerHTML = available.slice(0, 4).map(w => `
+        <div onclick="openSaleModal('${w.id}')" class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 active:bg-zinc-800 cursor-pointer">
+          <div class="min-w-0 pr-2">
+            <div class="font-semibold text-sm text-white truncate">${w.brand} ${w.model}</div>
+            <div class="text-[11px] text-zinc-500 font-mono truncate">Série: ${w.serial_number || 'N/A'}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-bold text-sm text-amber-400">${formatBRL(w.sale_price)}</div>
+            <span class="text-[10px] text-emerald-400 font-medium">Vender ›</span>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-zinc-500 py-4 text-center">Nenhum relógio cadastrado ainda. Toque em "+ Relógio".</p>';
+
+      document.getElementById('dash-recent-sales').innerHTML = sales.slice(0, 4).map(s => `
+        <div onclick="openWarrantyModal('${s.id}')" class="flex items-center justify-between p-3 rounded-xl bg-zinc-950/80 border border-zinc-800/80 active:bg-zinc-800 cursor-pointer">
+          <div class="min-w-0 pr-2">
+            <div class="font-semibold text-sm text-white truncate">${s.watch_title}</div>
+            <div class="text-[11px] text-zinc-400 truncate">${s.customer_name} • ${s.warranty_months}m garantia</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-bold text-sm text-emerald-400">+${formatBRL(s.profit)}</div>
+            <span class="text-[10px] text-amber-400 font-medium">Certificado ›</span>
+          </div>
+        </div>
+      `).join('') || '<p class="text-xs text-zinc-500 py-4 text-center">Nenhuma venda registrada.</p>';
+    }
+
+    function renderInventory() {
+      const q = document.getElementById('search-watch').value.toLowerCase();
+      const statusFilter = document.getElementById('filter-status').value;
+
+      const filtered = watches.filter(w => {
+        const matchQ = `${w.brand} ${w.model} ${w.reference || ''} ${w.serial_number || ''}`.toLowerCase().includes(q);
+        const matchS = statusFilter === 'ALL' || w.status === statusFilter;
+        return matchQ && matchS;
+      });
+
+      const statusBadges = {
+        'Disponível': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+        'Reservado': 'bg-amber-500/10 text-amber-400 border-amber-500/20',
+        'Manutenção': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+        'Vendido': 'bg-zinc-800 text-zinc-400 border-zinc-700'
+      };
+
+      document.getElementById('inventory-cards-container').innerHTML = filtered.map(w => {
+        const totalCost = Number(w.cost_price) + Number(w.extra_cost || 0);
+        const profit = Number(w.sale_price) - totalCost;
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] uppercase tracking-wider text-amber-400 font-bold">${w.brand}</span>
+                  <h4 class="font-bold text-white text-base leading-snug">${w.model}</h4>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0 ${statusBadges[w.status] || statusBadges['Disponível']}">${w.status}</span>
+              </div>
+              <div class="text-xs text-zinc-400 font-mono mt-1.5">
+                Ref: ${w.reference || '-'} • Série: <span class="text-zinc-200">${w.serial_number || 'N/A'}</span>
+              </div>
+              ${w.notes ? `<p class="text-xs text-zinc-500 mt-2 line-clamp-2">${w.notes}</p>` : ''}
+            </div>
+
+            <div class="pt-3 border-t border-zinc-800/80">
+              <div class="flex items-end justify-between mb-3">
+                <div>
+                  <span class="text-[10px] text-zinc-500 block">Custo: ${formatBRL(totalCost)}</span>
+                  <span class="text-xs font-semibold text-emerald-400">Lucro: +${formatBRL(profit)}</span>
+                </div>
+                <div class="text-right">
+                  <span class="text-[10px] text-zinc-500 block">Preço Venda</span>
+                  <span class="text-lg font-bold text-white">${formatBRL(w.sale_price)}</span>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                ${w.status !== 'Vendido' ? `
+                  <button onclick="openSaleModal('${w.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                    <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vender Peça
+                  </button>
+                ` : ''}
+                <button onclick="openWatchModal('${w.id}')" class="p-2.5 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white transition" title="Editar">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </button>
+                <button onclick="deleteWatch('${w.id}')" class="p-2.5 rounded-xl bg-zinc-800 text-zinc-400 hover:text-rose-400 transition" title="Excluir">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="col-span-full text-center py-10 text-sm text-zinc-500">Nenhuma peça encontrada com este filtro.</div>';
+      lucide.createIcons();
+    }
+
+    function renderSales() {
+      document.getElementById('sales-cards-container').innerHTML = sales.map(s => {
+        const cleanPhone = (s.customer_phone || '').replace(/\D/g, '');
+        const waMsg = encodeURIComponent(`Olá ${s.customer_name}! Aqui é da *LA Relógios*. Passando para agradecer pela compra do seu *${s.watch_title}* e enviar seu certificado de garantia de ${s.warranty_months} meses.`);
+        return `
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] text-zinc-500">${s.sale_date} • ${s.payment_method}</span>
+                <h4 class="font-bold text-white text-base">${s.watch_title}</h4>
+                <p class="text-xs text-zinc-400 mt-0.5">Cliente: <strong class="text-zinc-200">${s.customer_name}</strong></p>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-bold text-white text-base">${formatBRL(s.sale_price)}</div>
+                <div class="text-xs font-semibold text-emerald-400">+${formatBRL(s.profit)} lucro</div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2 pt-2 border-t border-zinc-800/80">
+              <button onclick="openWarrantyModal('${s.id}')" class="flex-1 py-2.5 rounded-xl gold-gradient text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5">
+                <i data-lucide="award" class="w-4 h-4"></i> Certificado PDF
+              </button>
+              ${cleanPhone ? `
+                <a href="https://wa.me/55${cleanPhone}?text=${waMsg}" target="_blank" class="py-2.5 px-3.5 rounded-xl bg-emerald-500/15 text-emerald-400 font-semibold text-xs flex items-center gap-1.5">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i> WhatsApp
+                </a>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('') || '<div class="col-span-full text-center py-10 text-sm text-zinc-500">Nenhuma venda registrada ainda.</div>';
+      lucide.createIcons();
+    }
+
+    // --- CERTIFICADO DE GARANTIA ---
+    function openWarrantyModal(saleId) {
+      const s = sales.find(item => String(item.id) === String(saleId));
+      if (!s) return;
+
+      const saleDateObj = new Date(s.sale_date + 'T12:00:00');
+      const expireDateObj = new Date(saleDateObj);
+      expireDateObj.setMonth(expireDateObj.getMonth() + Number(s.warranty_months || 12));
+
+      document.getElementById('cert-customer').textContent = s.customer_name;
+      document.getElementById('cert-watch').textContent = s.watch_title;
+      document.getElementById('cert-serial').textContent = s.serial_number || 'Isento / Não informado';
+      document.getElementById('cert-date').textContent = saleDateObj.toLocaleDateString('pt-BR');
+      document.getElementById('cert-expires').textContent = `${expireDateObj.toLocaleDateString('pt-BR')} (${s.warranty_months} meses)`;
+      document.getElementById('cert-id').textContent = `REGISTRO #${String(s.id).slice(0, 8).toUpperCase()}`;
+
+      applyCustomLogo();
+      document.getElementById('modal-warranty').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    // --- MODAIS & CRUD ---
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function calcWatchPreview() {
+      const cost = Number(document.getElementById('watch-cost').value || 0);
+      const extra = Number(document.getElementById('watch-extra').value || 0);
+      const price = Number(document.getElementById('watch-price').value || 0);
+      const profit = price - (cost + extra);
+      const margin = price > 0 ? ((profit / price) * 100).toFixed(0) : 0;
+      const el = document.getElementById('preview-profit');
+      el.textContent = `${formatBRL(profit)} (${margin}%)`;
+      el.className = profit >= 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+    }
+
+    function openWatchModal(id = null) {
+      const form = document.getElementById('form-watch');
+      form.reset();
+      document.getElementById('watch-id').value = '';
+      if (id) {
+        const w = watches.find(item => String(item.id) === String(id));
+        if (!w) return;
+        document.getElementById('modal-watch-title').textContent = 'Editar Relógio';
+        document.getElementById('watch-id').value = w.id;
+        document.getElementById('watch-brand').value = w.brand;
+        document.getElementById('watch-model').value = w.model;
+        document.getElementById('watch-ref').value = w.reference || '';
+        document.getElementById('watch-serial').value = w.serial_number || '';
+        document.getElementById('watch-category').value = w.category || 'Automático';
+        document.getElementById('watch-status').value = w.status || 'Disponível';
+        document.getElementById('watch-cost').value = w.cost_price;
+        document.getElementById('watch-extra').value = w.extra_cost || 0;
+        document.getElementById('watch-price').value = w.sale_price;
+        document.getElementById('watch-notes').value = w.notes || '';
+      } else {
+        document.getElementById('modal-watch-title').textContent = 'Cadastrar Relógio';
+      }
+      calcWatchPreview();
+      document.getElementById('modal-watch').classList.remove('hidden');
+    }
+
+    async function saveWatch(e) {
+      e.preventDefault();
+      if (!isConnected) return showToast('Conecte ao Supabase antes de salvar.');
+      const btn = document.getElementById('btn-save-watch');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      const id = document.getElementById('watch-id').value;
+      const payload = {
+        brand: document.getElementById('watch-brand').value.trim(),
+        model: document.getElementById('watch-model').value.trim(),
+        reference: document.getElementById('watch-ref').value.trim(),
+        serial_number: document.getElementById('watch-serial').value.trim(),
+        category: document.getElementById('watch-category').value,
+        status: document.getElementById('watch-status').value,
+        cost_price: Number(document.getElementById('watch-cost').value),
+        extra_cost: Number(document.getElementById('watch-extra').value || 0),
+        sale_price: Number(document.getElementById('watch-price').value),
+        notes: document.getElementById('watch-notes').value.trim()
+      };
+
+      const { error } = id
+        ? await supabaseClient.from('watches').update(payload).eq('id', id)
+        : await supabaseClient.from('watches').insert([payload]);
+
+      btn.disabled = false;
+      btn.textContent = 'Salvar Peça';
+
+      if (error) {
+        console.error(error);
+        return showToast('Erro ao salvar no Supabase.');
+      }
+
+      await fetchAllData();
+      closeModal('modal-watch');
+      showToast('Relógio salvo na nuvem!');
+    }
+
+    async function deleteWatch(id) {
+      if (!confirm('Remover este relógio do sistema?')) return;
+      const { error } = await supabaseClient.from('watches').delete().eq('id', id);
+      if (error) return showToast('Erro ao remover peça.');
+      await fetchAllData();
+      showToast('Peça removida.');
+    }
+
+    function openSaleModal(watchId) {
+      const w = watches.find(item => String(item.id) === String(watchId));
+      if (!w) return;
+      document.getElementById('sale-watch-id').value = w.id;
+      document.getElementById('sale-watch-name').textContent = `${w.brand} ${w.model}`;
+      document.getElementById('sale-watch-serial').textContent = `Série: ${w.serial_number || 'N/A'}`;
+      document.getElementById('sale-final-price').value = w.sale_price;
+      document.getElementById('sale-customer').value = '';
+      document.getElementById('sale-phone').value = '';
+      document.getElementById('modal-sale').classList.remove('hidden');
+    }
+
+    async function confirmSale(e) {
+      e.preventDefault();
+      if (!isConnected) return showToast('Conecte ao Supabase antes de vender.');
+      const btn = document.getElementById('btn-confirm-sale');
+      btn.disabled = true;
+      btn.textContent = 'Processando...';
+
+      const watchId = document.getElementById('sale-watch-id').value;
+      const w = watches.find(item => String(item.id) === String(watchId));
+      if (!w) return;
+
+      const finalPrice = Number(document.getElementById('sale-final-price').value);
+      const totalCost = Number(w.cost_price) + Number(w.extra_cost || 0);
+      const salePayload = {
+        watch_id: w.id,
+        watch_title: `${w.brand} ${w.model}`,
+        serial_number: w.serial_number || '',
+        customer_name: document.getElementById('sale-customer').value.trim(),
+        customer_phone: document.getElementById('sale-phone').value.trim(),
+        payment_method: document.getElementById('sale-payment').value,
+        sale_price: finalPrice,
+        total_cost: totalCost,
+        profit: finalPrice - totalCost,
+        warranty_months: Number(document.getElementById('sale-warranty').value),
+        sale_date: new Date().toISOString().split('T')[0]
+      };
+
+      const { data, error } = await supabaseClient.from('sales').insert([salePayload]).select();
+      btn.disabled = false;
+      btn.textContent = 'Confirmar Venda';
+
+      if (error) {
+        console.error(error);
+        return showToast('Erro ao registrar venda.');
+      }
+
+      await supabaseClient.from('watches').update({ status: 'Vendido', sale_price: finalPrice }).eq('id', w.id);
+      await fetchAllData();
+
+      closeModal('modal-sale');
+      showToast('Venda concluída! Gerando garantia...');
+      if (data && data[0]) {
+        setTimeout(() => openWarrantyModal(data[0].id), 400);
+      }
+    }
+
+    // --- SUPABASE CONFIG ---
+    async function saveSupabaseConfig() {
+      const url = document.getElementById('sb-url').value.trim();
+      const key = document.getElementById('sb-key').value.trim();
+      if (!url || !key) return showToast('Preencha URL e Key.');
+      localStorage.setItem('la_sb_url', url);
+      localStorage.setItem('la_sb_key', key);
+      await initSupabase(url, key);
+      if (isConnected) showToast('Conectado ao Supabase!');
+    }
+
+    async function resetDefaultSupabase() {
+      localStorage.setItem('la_sb_url', DEFAULT_SB_URL);
+      localStorage.setItem('la_sb_key', DEFAULT_SB_KEY);
+      document.getElementById('sb-url').value = DEFAULT_SB_URL;
+      document.getElementById('sb-key').value = DEFAULT_SB_KEY;
+      await initSupabase(DEFAULT_SB_URL, DEFAULT_SB_KEY);
+      if (isConnected) showToast('Configuração padrão restaurada!');
+    }
+  </script>
+</body>
+</html>
