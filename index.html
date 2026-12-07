@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#09090b" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23000000'/%3E%3Ctext x='4' y='39' font-family='Arial,sans-serif' font-size='27' font-weight='bold' fill='%23D4AF37'%3ELA%3C/text%3E%3Ccircle cx='48' cy='45' r='11' fill='none' stroke='%23D4AF37' stroke-width='2.5'/%3E%3Cpath d='M48 38 V45 L53 48' fill='none' stroke='%23D4AF37' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>LA Relógios — Gestão & Catálogo</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -63,7 +64,6 @@
   <!-- MODO 1: CATÁLOGO PÚBLICO PARA CLIENTES (?catalogo=1)      -->
   <!-- ========================================================= -->
   <div id="public-catalog-view" class="hidden w-full min-h-screen flex flex-col bg-zinc-950">
-    <!-- Cabeçalho Vitrine -->
     <header class="sticky top-0 z-30 bg-zinc-950/90 backdrop-blur-md border-b border-zinc-800/80 px-4 py-4">
       <div class="max-w-5xl mx-auto flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -81,7 +81,6 @@
       </div>
     </header>
 
-    <!-- Filtros do Catálogo -->
     <div class="max-w-5xl w-full mx-auto px-4 pt-5 pb-2 space-y-3">
       <div class="flex flex-col sm:flex-row gap-2.5">
         <div class="relative flex-1">
@@ -101,7 +100,6 @@
       </div>
     </div>
 
-    <!-- Grid de Peças Disponíveis -->
     <main class="max-w-5xl w-full mx-auto p-4 flex-1">
       <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </main>
@@ -289,7 +287,7 @@
         <div class="flex flex-col sm:flex-row gap-2.5">
           <div class="relative flex-1">
             <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="search-watch" oninput="renderInventory()" placeholder="Buscar marca, modelo ou nº série..."
+            <input type="text" id="search-watch" oninput="renderInventory()" placeholder="Buscar marca, modelo, fornecedor ou série..."
               class="w-full bg-zinc-900 border border-zinc-800 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-amber-500/60">
           </div>
           <select id="filter-status" onchange="renderInventory()"
@@ -353,7 +351,7 @@
             </div>
             <div>
               <h3 class="font-bold text-white text-base">Logotipo da LA Relógios</h3>
-              <p class="text-xs text-zinc-400">Aparece no admin, catálogo público e garantia PDF</p>
+              <p class="text-xs text-zinc-400">Aparece no admin, cards Story, catálogo e garantia PDF</p>
             </div>
           </div>
 
@@ -445,7 +443,7 @@
     </nav>
   </div>
 
-  <!-- MODAL 1: CADASTRAR / EDITAR RELÓGIO (COM UPLOAD DE FOTO) -->
+  <!-- MODAL 1: CADASTRAR / EDITAR RELÓGIO (COM ORIGEM/FORNECEDOR E HISTÓRICO DE REVISÃO) -->
   <div id="modal-watch" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
     <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="sticky top-0 bg-zinc-900 px-5 py-4 border-b border-zinc-800 flex items-center justify-between z-10">
@@ -462,7 +460,7 @@
           </div>
           <div class="flex-1 space-y-1.5">
             <span class="text-xs font-semibold text-white block">Foto do Relógio</span>
-            <p class="text-[11px] text-zinc-500">Aparece no estoque e no catálogo público</p>
+            <p class="text-[11px] text-zinc-500">Usada no estoque, catálogo e Card Story</p>
             <div class="flex items-center gap-3 pt-1">
               <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-amber-400 cursor-pointer">
                 <i data-lucide="upload" class="w-3.5 h-3.5"></i> Selecionar Foto
@@ -521,6 +519,33 @@
           </div>
         </div>
 
+        <!-- Bloco Privado: Fornecedor / Origem & Histórico de Revisão -->
+        <div class="bg-zinc-950/90 border border-zinc-800 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-400">
+            <i data-lucide="truck" class="w-3.5 h-3.5"></i> Procedência & Histórico Técnico (Uso Interno)
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Fornecedor / Origem</label>
+              <input type="text" id="watch-supplier" placeholder="Ex: Leilão RJ, Forn. SP"
+                class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+            <div>
+              <label class="block text-[11px] text-zinc-400 mb-1">Data de Entrada</label>
+              <input type="date" id="watch-entry-date"
+                class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-zinc-400 mb-1">Histórico de Revisão / Manutenção Pré-Venda</label>
+            <textarea id="watch-service-history" rows="2" placeholder="Ex: Bateria nova Renata, vedação revisada, polimento leve."
+              class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"></textarea>
+          </div>
+        </div>
+
+        <!-- Custos e Preço -->
         <div class="grid grid-cols-3 gap-2.5 pt-1">
           <div>
             <label class="block text-[11px] font-medium text-zinc-400 mb-1">Compra (R$) *</label>
@@ -545,7 +570,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1">Descrição / Detalhes (Visível no catálogo)</label>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Descrição Comercial (Visível no catálogo)</label>
           <textarea id="watch-notes" rows="2" placeholder="Ex: Caixa 48mm, pulseira em aço inoxidável, à prova d'água."
             class="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-500"></textarea>
         </div>
@@ -558,7 +583,7 @@
     </div>
   </div>
 
-  <!-- MODAL 2: REGISTRAR VENDA (COM TAXA DE MAQUININHA E PARCELAS) -->
+  <!-- MODAL 2: REGISTRAR VENDA -->
   <div id="modal-sale" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-end md:items-center justify-center md:p-4">
     <div class="bg-zinc-900 border-t md:border border-zinc-800 rounded-t-3xl md:rounded-2xl w-full max-w-md max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between">
@@ -615,7 +640,6 @@
           </div>
         </div>
 
-        <!-- Bloco de Parcelas e Taxa da Maquininha -->
         <div id="card-fee-box" class="bg-zinc-950 border border-zinc-800 rounded-xl p-3.5 space-y-3">
           <div class="grid grid-cols-2 gap-3">
             <div>
@@ -739,6 +763,34 @@
     </div>
   </div>
 
+  <!-- MODAL 4: GERADOR DE CARD STORY (9:16) -->
+  <div id="modal-story" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="px-4 py-3.5 border-b border-zinc-800 flex items-center justify-between">
+        <span class="text-xs font-bold text-white flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-amber-400"></i> Arte Story / Status (9:16)
+        </span>
+        <button onclick="closeModal('modal-story')" class="p-1.5 rounded-lg bg-zinc-800 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-4 flex-1 overflow-y-auto flex flex-col items-center justify-center bg-zinc-950">
+        <img id="story-preview-img" src="" alt="Card Story LA Relógios" class="w-full max-h-[58vh] object-contain rounded-2xl border border-zinc-800 shadow-2xl">
+        <canvas id="story-canvas" width="1080" height="1920" class="hidden"></canvas>
+      </div>
+
+      <div class="p-4 bg-zinc-900 border-t border-zinc-800 flex gap-2.5">
+        <button onclick="downloadStoryImage()" class="flex-1 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4 text-amber-400"></i> Baixar Imagem
+        </button>
+        <button onclick="shareStoryImage()" class="flex-1 py-3 rounded-xl gold-gradient text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5">
+          <i data-lucide="share-2" class="w-4 h-4"></i> Compartilhar
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOAST -->
   <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-900 border border-zinc-700 text-white px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 text-xs font-medium whitespace-nowrap">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
@@ -758,6 +810,8 @@
     let storeWhatsapp = localStorage.getItem('la_relogios_wa') || '';
     let currentWatchPhotoBase64 = '';
     let activeSaleWatch = null;
+    let activeStoryDataUrl = '';
+    let activeStoryFilename = 'la-relogios-story.png';
 
     const urlParams = new URLSearchParams(window.location.search);
     const isCatalogMode = urlParams.get('catalogo') === '1';
@@ -905,7 +959,6 @@
       document.getElementById('admin-app-wrapper').classList.remove('hidden');
     }
 
-    // Helper de compressão de imagem (mantém o banco rápido e leve)
     function compressImageFile(file, maxSize, callback) {
       const reader = new FileReader();
       reader.onload = function(evt) {
@@ -923,7 +976,7 @@
           canvas.height = h;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, w, h);
-          callback(canvas.toDataURL('image/jpeg', 0.82));
+          callback(canvas.toDataURL('image/jpeg', 0.85));
         };
         img.src = evt.target.result;
       };
@@ -1018,7 +1071,7 @@
       if (notify) showToast('Dados sincronizados!');
     }
 
-    // --- RENDERIZAÇÃO DO CATÁLOGO PÚBLICO ---
+    // --- CATÁLOGO PÚBLICO ---
     function renderPublicCatalog() {
       const q = (document.getElementById('cat-search')?.value || '').toLowerCase();
       const cat = document.getElementById('cat-category')?.value || 'ALL';
@@ -1095,7 +1148,7 @@
 
       const titles = {
         dashboard: ['Visão Geral', 'Resumo financeiro LA Relógios'],
-        inventory: ['Estoque', 'Gerencie fotos, peças e margens'],
+        inventory: ['Estoque', 'Peças, fornecedores e Card Story'],
         sales: ['Vendas & Garantias', 'Taxas, parcelas e certificados PDF'],
         settings: ['Ajustes', 'Catálogo público, logo e senha']
       };
@@ -1135,7 +1188,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <div class="font-semibold text-sm text-white truncate">${w.brand} ${w.model}</div>
-            <div class="text-[11px] text-zinc-500 font-mono truncate">Série: ${w.serial_number || 'N/A'}</div>
+            <div class="text-[11px] text-zinc-500 truncate">${w.supplier ? `Origem: ${w.supplier}` : `Série: ${w.serial_number || 'N/A'}`}</div>
           </div>
           <div class="text-right shrink-0">
             <div class="font-bold text-sm text-amber-400">${formatBRL(w.sale_price)}</div>
@@ -1163,7 +1216,7 @@
       const statusFilter = document.getElementById('filter-status').value;
 
       const filtered = watches.filter(w => {
-        const matchQ = `${w.brand} ${w.model} ${w.reference || ''} ${w.serial_number || ''}`.toLowerCase().includes(q);
+        const matchQ = `${w.brand} ${w.model} ${w.reference || ''} ${w.serial_number || ''} ${w.supplier || ''}`.toLowerCase().includes(q);
         const matchS = statusFilter === 'ALL' || w.status === statusFilter;
         return matchQ && matchS;
       });
@@ -1187,6 +1240,11 @@
                   : `<i data-lucide="watch" class="w-10 h-10 text-zinc-700"></i>`
                 }
                 <span class="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[11px] font-medium border backdrop-blur-md ${statusBadges[w.status] || statusBadges['Disponível']}">${w.status}</span>
+                ${w.supplier ? `
+                  <span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-md bg-zinc-950/85 border border-zinc-800 text-[10px] text-zinc-300 flex items-center gap-1">
+                    <i data-lucide="truck" class="w-3 h-3 text-amber-400"></i> ${w.supplier}
+                  </span>
+                ` : ''}
               </div>
 
               <div class="p-4 pb-2">
@@ -1195,7 +1253,11 @@
                 <div class="text-xs text-zinc-400 font-mono mt-1">
                   Ref: ${w.reference || '-'} • Série: <span class="text-zinc-200">${w.serial_number || 'N/A'}</span>
                 </div>
-                ${w.notes ? `<p class="text-xs text-zinc-500 mt-2 line-clamp-2">${w.notes}</p>` : ''}
+                ${w.service_history ? `
+                  <div class="mt-2 px-2.5 py-1.5 rounded-lg bg-zinc-950 border border-zinc-800/80 text-[11px] text-zinc-400">
+                    <strong class="text-zinc-300">Revisão:</strong> ${w.service_history}
+                  </div>
+                ` : ''}
               </div>
             </div>
 
@@ -1214,9 +1276,12 @@
               <div class="flex items-center gap-2">
                 ${w.status !== 'Vendido' ? `
                   <button onclick="openSaleModal('${w.id}')" class="flex-1 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 font-bold text-xs flex items-center justify-center gap-1.5 transition">
-                    <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vender Peça
+                    <i data-lucide="badge-dollar-sign" class="w-4 h-4"></i> Vender
                   </button>
                 ` : ''}
+                <button onclick="generateStoryCard('${w.id}')" class="py-2.5 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-400 font-bold text-xs flex items-center justify-center gap-1 transition" title="Gerar Arte Story 9:16">
+                  <i data-lucide="instagram" class="w-4 h-4"></i> Story
+                </button>
                 <button onclick="openWatchModal('${w.id}')" class="p-2.5 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white transition" title="Editar">
                   <i data-lucide="pencil" class="w-4 h-4"></i>
                 </button>
@@ -1271,6 +1336,187 @@
       lucide.createIcons();
     }
 
+    // --- GERADOR DE CARD STORY (1080x1920 CANVAS) ---
+    function loadImageElement(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function drawRoundedRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    async function generateStoryCard(watchId) {
+      const w = watches.find(item => String(item.id) === String(watchId));
+      if (!w) return;
+
+      showToast('Gerando arte Story...');
+      const canvas = document.getElementById('story-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080;
+      const H = 1920;
+
+      // 1. Fundo luxuoso gradiente escuro
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#09090b');
+      bgGrad.addColorStop(0.5, '#141210');
+      bgGrad.addColorStop(1, '#09090b');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Moldura dourada fina
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.35)';
+      ctx.lineWidth = 4;
+      drawRoundedRect(ctx, 48, 48, W - 96, H - 96, 48);
+      ctx.stroke();
+
+      // 2. Cabeçalho com Logotipo & Nome da Loja
+      const logoImg = await loadImageElement(cloudLogo);
+      let headerY = 140;
+      if (logoImg) {
+        ctx.save();
+        drawRoundedRect(ctx, W / 2 - 65, headerY, 130, 130, 32);
+        ctx.clip();
+        ctx.drawImage(logoImg, W / 2 - 65, headerY, 130, 130);
+        ctx.restore();
+        headerY += 175;
+      } else {
+        headerY += 35;
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#f3e5ab';
+      ctx.font = 'bold 54px Georgia, serif';
+      ctx.fillText('LA RELÓGIOS', W / 2, headerY);
+
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '600 22px Inter, sans-serif';
+      ctx.fillText('PEÇA DISPONÍVEL', W / 2, headerY + 42);
+
+      // 3. Quadro da Foto do Relógio
+      const photoBoxX = 110;
+      const photoBoxY = headerY + 95;
+      const photoBoxSize = 860;
+
+      ctx.save();
+      drawRoundedRect(ctx, photoBoxX, photoBoxY, photoBoxSize, photoBoxSize, 44);
+      ctx.fillStyle = '#18181b';
+      ctx.fill();
+      ctx.clip();
+
+      const watchImg = await loadImageElement(w.image_base64);
+      if (watchImg) {
+        // Cover crop centralizado
+        const scale = Math.max(photoBoxSize / watchImg.width, photoBoxSize / watchImg.height);
+        const dw = watchImg.width * scale;
+        const dh = watchImg.height * scale;
+        const dx = photoBoxX + (photoBoxSize - dw) / 2;
+        const dy = photoBoxY + (photoBoxSize - dh) / 2;
+        ctx.drawImage(watchImg, dx, dy, dw, dh);
+      } else {
+        ctx.fillStyle = '#3f3f46';
+        ctx.font = '600 34px Inter, sans-serif';
+        ctx.fillText('FOTO DO RELÓGIO', W / 2, photoBoxY + photoBoxSize / 2);
+      }
+      ctx.restore();
+
+      // Borda da foto
+      ctx.strokeStyle = 'rgba(212, 175, 55, 0.5)';
+      ctx.lineWidth = 3;
+      drawRoundedRect(ctx, photoBoxX, photoBoxY, photoBoxSize, photoBoxSize, 44);
+      ctx.stroke();
+
+      // 4. Marca, Modelo e Especificação (Visual limpo)
+      const infoStartY = photoBoxY + photoBoxSize + 95;
+      ctx.fillStyle = '#d4af37';
+      ctx.font = 'bold 34px Inter, sans-serif';
+      ctx.fillText((w.brand || '').toUpperCase(), W / 2, infoStartY);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 58px Inter, sans-serif';
+      const modelText = w.model || '';
+      if (modelText.length > 24) {
+        ctx.font = 'bold 46px Inter, sans-serif';
+      }
+      ctx.fillText(modelText, W / 2, infoStartY + 72);
+
+      if (w.category) {
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '500 28px Inter, sans-serif';
+        ctx.fillText(w.category, W / 2, infoStartY + 125);
+      }
+
+      // 5. Bloco de Preço Limpo (Sem termos de parcelamento ou caixa)
+      const priceBoxY = infoStartY + 185;
+      const priceBoxW = 680;
+      const priceBoxH = 140;
+      const priceGrad = ctx.createLinearGradient(W / 2 - priceBoxW / 2, priceBoxY, W / 2 + priceBoxW / 2, priceBoxY + priceBoxH);
+      priceGrad.addColorStop(0, '#d4af37');
+      priceGrad.addColorStop(0.5, '#f3e5ab');
+      priceGrad.addColorStop(1, '#b4942b');
+
+      drawRoundedRect(ctx, W / 2 - priceBoxW / 2, priceBoxY, priceBoxW, priceBoxH, 32);
+      ctx.fillStyle = priceGrad;
+      ctx.fill();
+
+      ctx.fillStyle = '#09090b';
+      ctx.font = '800 66px Inter, sans-serif';
+      ctx.fillText(formatBRL(w.sale_price), W / 2, priceBoxY + 92);
+
+      // 6. Rodapé Chamada
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = '600 28px Inter, sans-serif';
+      ctx.fillText('Chame no Direct ou WhatsApp para garantir', W / 2, H - 115);
+
+      activeStoryDataUrl = canvas.toDataURL('image/png');
+      activeStoryFilename = `LA-Relogios-${w.brand}-${w.model}`.replace(/[^a-zA-Z0-9-]/g, '_') + '.png';
+
+      document.getElementById('story-preview-img').src = activeStoryDataUrl;
+      document.getElementById('modal-story').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function downloadStoryImage() {
+      if (!activeStoryDataUrl) return;
+      const link = document.createElement('a');
+      link.download = activeStoryFilename;
+      link.href = activeStoryDataUrl;
+      link.click();
+      showToast('Imagem salva no dispositivo!');
+    }
+
+    async function shareStoryImage() {
+      if (!activeStoryDataUrl) return;
+      try {
+        const res = await fetch(activeStoryDataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], activeStoryFilename, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'LA Relógios',
+            text: 'Confira essa peça disponível na LA Relógios!'
+          });
+        } else {
+          downloadStoryImage();
+        }
+      } catch (err) {
+        downloadStoryImage();
+      }
+    }
+
     // --- CERTIFICADO DE GARANTIA ---
     function openWarrantyModal(saleId) {
       const s = sales.find(item => String(item.id) === String(saleId));
@@ -1292,13 +1538,13 @@
       lucide.createIcons();
     }
 
-    // --- CRUD RELÓGIOS + FOTO ---
+    // --- CRUD RELÓGIOS + FOTO + FORNECEDOR + REVISÃO ---
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     function handleWatchPhotoUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      compressImageFile(file, 700, (compressed) => {
+      compressImageFile(file, 800, (compressed) => {
         currentWatchPhotoBase64 = compressed;
         updateWatchPhotoPreview(compressed);
       });
@@ -1334,6 +1580,7 @@
       const form = document.getElementById('form-watch');
       form.reset();
       document.getElementById('watch-id').value = '';
+      document.getElementById('watch-entry-date').value = new Date().toISOString().split('T')[0];
       currentWatchPhotoBase64 = '';
       updateWatchPhotoPreview('');
 
@@ -1348,6 +1595,9 @@
         document.getElementById('watch-serial').value = w.serial_number || '';
         document.getElementById('watch-category').value = w.category || 'Automático';
         document.getElementById('watch-status').value = w.status || 'Disponível';
+        document.getElementById('watch-supplier').value = w.supplier || '';
+        document.getElementById('watch-entry-date').value = w.entry_date || new Date().toISOString().split('T')[0];
+        document.getElementById('watch-service-history').value = w.service_history || '';
         document.getElementById('watch-cost').value = w.cost_price;
         document.getElementById('watch-extra').value = w.extra_cost || 0;
         document.getElementById('watch-price').value = w.sale_price;
@@ -1376,6 +1626,9 @@
         serial_number: document.getElementById('watch-serial').value.trim(),
         category: document.getElementById('watch-category').value,
         status: document.getElementById('watch-status').value,
+        supplier: document.getElementById('watch-supplier').value.trim(),
+        entry_date: document.getElementById('watch-entry-date').value || null,
+        service_history: document.getElementById('watch-service-history').value.trim(),
         cost_price: Number(document.getElementById('watch-cost').value),
         extra_cost: Number(document.getElementById('watch-extra').value || 0),
         sale_price: Number(document.getElementById('watch-price').value),
@@ -1392,7 +1645,7 @@
 
       if (error) {
         console.error(error);
-        return showToast('Erro ao salvar. Rode o SQL da foto no Supabase.');
+        return showToast('Erro ao salvar. Rode o SQL de fornecedor no Supabase.');
       }
 
       await fetchAllData();
@@ -1500,7 +1753,7 @@
 
       if (error) {
         console.error(error);
-        return showToast('Erro ao salvar. Rode o SQL das taxas no Supabase.');
+        return showToast('Erro ao registrar venda.');
       }
 
       await supabaseClient.from('watches').update({ status: 'Vendido', sale_price: finalPrice }).eq('id', activeSaleWatch.id);
